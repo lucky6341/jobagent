@@ -1,0 +1,409 @@
+# Complete AI Data Tools Development Prompt for Django (HTML/CSS/JS)
+
+## Project Overview
+Build a comprehensive AI-powered data science toolkit website with 10 unique tools using Django backend, HTML/CSS/JS frontend, and DeepSeek API. Focus on solving daily problems faced by data scientists and AI engineers.
+
+## Tech Stack Requirements
+- **Backend**: Django 4.2+ with Django REST Framework
+- **Frontend**: HTML5, CSS3 (with Tailwind CSS CDN), Vanilla JavaScript
+- **Database**: SQLite (for Replit compatibility)
+- **AI Integration**: DeepSeek API with Python requests
+- **File Processing**: pandas, openpyxl, json libraries
+- **Authentication**: Django built-in auth system
+- **Task Processing**: Django-Q for background jobs
+- **Deployment**: Replit hosting
+
+## Project Structure
+```
+ai_data_tools/
+├── manage.py
+├── requirements.txt
+├── ai_data_tools/
+│   ├── settings.py
+│   ├── urls.py
+│   └── wsgi.py
+├── apps/
+│   ├── authentication/
+│   ├── tools/
+│   └── core/
+├── static/
+│   ├── css/
+│   ├── js/
+│   └── images/
+├── media/uploads/
+└── templates/
+    ├── base.html
+    ├── index.html
+    └── tools/
+```
+
+## Tool 1: AI Data Janitor (Priority #1)
+
+### Purpose & Features
+- **Daily Problem**: Data scientists spend 80% time cleaning messy data
+- **Solution**: Upload CSV/Excel → Get cleaned data + Python cleaning code
+- **Unique Value**: Visual before/after comparison + generated pandas code
+- **User Flow**: Upload file → See data quality issues → Apply AI cleaning → Download cleaned data + Python script
+
+### Technical Implementation Requirements
+- **File Upload**: Support CSV, XLSX, JSON (max 10MB)
+- **Data Analysis**: Detect missing values, duplicates, outliers, wrong data types
+- **AI Cleaning**: Use DeepSeek API to suggest optimal cleaning strategies
+- **Code Generation**: Generate equivalent pandas code for all cleaning operations
+- **Visual Dashboard**: Before/after statistics with charts
+- **Export Options**: Cleaned file + Python script
+
+### Django Models Needed
+- DataCleaningJob: Store file uploads, cleaning results, generated code
+- ToolUsage: Track user usage for freemium limits
+
+### Frontend Requirements
+- Drag-drop file upload with progress bar
+- Interactive data preview table highlighting issues
+- Cleaning options panel with checkboxes
+- Before/after comparison charts
+- Code preview modal with copy-to-clipboard
+- Download buttons for cleaned data and script
+
+## Tool 2: Smart Feature Suggester
+
+### Purpose & Features
+- **Daily Problem**: Don't know what features to engineer for ML models
+- **Solution**: Upload dataset + describe goal → Get 15+ feature ideas with pandas code
+- **Unique Value**: Domain-specific suggestions (finance, retail, healthcare)
+- **User Flow**: Upload data → Describe ML goal → Get ranked feature suggestions → Copy code
+
+### Technical Implementation Requirements
+- **Dataset Analysis**: Automatic column type detection and pattern recognition
+- **AI Feature Generation**: Use DeepSeek to suggest mathematically sound features
+- **Domain Intelligence**: Specialized prompts for different industries
+- **Code Output**: Complete pandas transformation code for each feature
+- **Ranking System**: Predict feature importance based on data patterns
+
+### Frontend Requirements
+- File upload with goal description textarea
+- Feature suggestion cards with explanations
+- Expandable code snippets for each feature
+- Copy individual features or export all as script
+- Domain selector dropdown (finance, retail, healthcare, general)
+
+## Tool 3: ML Performance Debugger
+
+### Purpose & Features
+- **Daily Problem**: Model performance drops, don't know why
+- **Solution**: Input model metrics → Get AI diagnosis + specific fixes with code
+- **Unique Value**: Interactive troubleshooting with step-by-step solutions
+- **User Flow**: Describe problem → Answer diagnostic questions → Get ranked solutions
+
+### Technical Implementation Requirements
+- **Problem Categorization**: Overfitting, data drift, feature issues, hyperparameters
+- **Interactive Diagnosis**: Dynamic questionnaire based on initial problem
+- **Solution Generation**: Specific code fixes for each diagnosed issue
+- **Performance Tracking**: Suggestions for monitoring model health
+
+### Frontend Requirements
+- Problem description form with metrics input fields
+- Dynamic diagnostic questionnaire
+- Solution cards with priority badges
+- Expandable code implementation sections
+- Progress tracker for diagnostic steps
+
+## Tool 4: Universal SQL Translator
+
+### Purpose & Features
+- **Daily Problem**: Need to convert SQL between different database dialects
+- **Solution**: Paste SQL → Select target dialect → Get converted query + explanations
+- **Unique Value**: Support 8+ dialects + performance optimization tips
+- **User Flow**: Input SQL → Select source/target → Get translation + optimization suggestions
+
+### Technical Implementation Requirements
+- **Dialect Support**: PostgreSQL, MySQL, SQL Server, BigQuery, Snowflake, Oracle, SQLite, Redshift
+- **AI Translation**: Context-aware syntax conversion using DeepSeek
+- **Optimization Engine**: Suggest performance improvements for target dialect
+- **Difference Explanation**: Highlight and explain syntax differences
+
+### Frontend Requirements
+- SQL editor with syntax highlighting
+- Source/target dialect dropdowns
+- Side-by-side comparison view
+- Highlighted differences with explanations
+- Performance tips panel
+- Copy/export buttons
+
+## Tool 5: Business Metrics Designer
+
+### Purpose & Features
+- **Daily Problem**: Don't know how to convert business goals into measurable KPIs
+- **Solution**: Describe business goal → Get KPIs + SQL queries + dashboard mockup
+- **Unique Value**: Complete metrics framework with implementation code
+- **User Flow**: Input business goal → Get KPI suggestions → Download SQL queries
+
+### Technical Implementation Requirements
+- **Goal Processing**: Natural language understanding of business objectives
+- **KPI Generation**: Primary/secondary metrics with mathematical formulas
+- **SQL Generation**: Production-ready queries for metric calculation
+- **Dashboard Design**: Layout suggestions with visualization recommendations
+- **Statistical Framework**: Significance testing and alert thresholds
+
+### Frontend Requirements
+- Business goal input form with industry selector
+- Generated KPI cards with descriptions
+- SQL query display with syntax highlighting
+- Dashboard mockup preview
+- Metrics specification export (JSON/PDF)
+
+## Tool 6: API-to-Pipeline Builder
+
+### Purpose & Features
+- **Daily Problem**: Need to build ETL pipelines from APIs but don't know best practices
+- **Solution**: Test API endpoint → Get production-ready pipeline code
+- **Unique Value**: Multiple framework support + error handling + monitoring
+- **User Flow**: Input API details → Test connection → Select framework → Download pipeline
+
+### Technical Implementation Requirements
+- **API Testing**: Automatic endpoint validation and response analysis
+- **Framework Support**: Python requests, Airflow, Prefect, dbt
+- **Code Generation**: Complete production pipeline with error handling
+- **Best Practices**: Retry logic, logging, monitoring, data validation
+
+### Frontend Requirements
+- API endpoint and authentication input form
+- Real-time connection testing with response preview
+- Framework selection with feature comparison
+- Generated code with tabs for different files
+- Download complete pipeline as ZIP
+
+## Tool 7: Cross-Platform Code Migrator
+
+### Purpose & Features
+- **Daily Problem**: Need to migrate data code between cloud platforms
+- **Solution**: Paste cloud code → Select target platform → Get migrated code + guide
+- **Unique Value**: Service mapping + cost comparison + migration checklist
+- **User Flow**: Input code → Select platforms → Get migration package
+
+### Technical Implementation Requirements
+- **Platform Coverage**: AWS, GCP, Azure data services
+- **Service Mapping**: Intelligent conversion between equivalent services
+- **Code Translation**: Syntax and configuration adaptation
+- **Migration Planning**: Step-by-step guides and checklists
+- **Cost Analysis**: Compare pricing and suggest optimizations
+
+### Frontend Requirements
+- Code input with platform selection
+- Service mapping visualization
+- Migrated code with highlighted changes
+- Migration checklist with progress tracking
+- Cost comparison table
+
+## Tool 8: Schema Evolution Predictor
+
+### Purpose & Features
+- **Daily Problem**: Database schema becomes bottleneck, don't know how to evolve
+- **Solution**: Upload schema + data patterns → Get evolution predictions + migration scripts
+- **Unique Value**: ML-based predictions with timeline recommendations
+- **User Flow**: Upload schema → Analyze patterns → Get predictions → Download migration scripts
+
+### Technical Implementation Requirements
+- **Schema Analysis**: Parse DDL and identify current structure
+- **Pattern Recognition**: Analyze data growth and usage patterns
+- **Evolution Prediction**: AI-based schema change recommendations
+- **Migration Scripts**: Automated DDL generation for suggested changes
+- **Risk Assessment**: Impact analysis and rollback strategies
+
+### Frontend Requirements
+- Schema upload (DDL file or text input)
+- Data pattern visualization dashboard
+- Predicted changes timeline
+- Migration script preview with explanations
+- Risk assessment with mitigation suggestions
+
+## Tool 9: DataOps Copilot
+
+### Purpose & Features
+- **Daily Problem**: Don't know how to implement proper DataOps practices
+- **Solution**: Describe pipeline → Get complete DataOps setup (CI/CD, monitoring, testing)
+- **Unique Value**: Democratize enterprise DataOps for small teams
+- **User Flow**: Describe pipeline → Select tools → Get complete setup package
+
+### Technical Implementation Requirements
+- **Pipeline Analysis**: Understand data flow and dependencies
+- **CI/CD Generation**: GitHub Actions, GitLab CI, Jenkins configurations
+- **Monitoring Setup**: Data quality tests, alerts, dashboards
+- **Documentation**: Automated runbooks and procedures
+- **Best Practices**: Industry-standard DataOps workflows
+
+### Frontend Requirements
+- Pipeline description form with architecture selector
+- Technology stack multi-select
+- Generated configuration files with tabs
+- Monitoring dashboard mockups
+- Documentation templates with customization
+
+## Tool 10: Intelligent Data Dictionary Creator
+
+### Purpose & Features
+- **Daily Problem**: Need comprehensive data documentation for compliance/collaboration
+- **Solution**: Upload schema + sample data → Get intelligent data dictionary
+- **Unique Value**: AI-generated business context + compliance notes
+- **User Flow**: Upload files → Review AI descriptions → Edit/approve → Export dictionary
+
+### Technical Implementation Requirements
+- **Schema Processing**: Extract tables, columns, relationships
+- **Context Generation**: AI-generated business descriptions and purposes
+- **Compliance Mapping**: GDPR, CCPA, SOX requirement flags
+- **Lineage Suggestions**: Data flow and dependency analysis
+- **Export Formats**: PDF, HTML, JSON, Confluence-ready
+
+### Frontend Requirements
+- Schema and sample data upload
+- Editable data dictionary table
+- AI-suggested descriptions with approval workflow
+- Compliance flags and notes
+- Export options with preview
+
+## User Authentication & Freemium System
+
+### Requirements
+- **Registration**: Email + password with email verification
+- **Usage Tracking**: Daily limits per tool (5 for free, unlimited for premium)
+- **Premium Features**: Advanced options, bulk processing, API access
+- **Payment Integration**: Stripe for $9/month subscriptions
+
+### Django Models Needed
+- Custom User model with plan field
+- ToolUsage for tracking daily limits
+- Subscription model for payment tracking
+
+## Frontend Architecture
+
+### Base Template Structure
+- **base.html**: Navigation, footer, common CSS/JS
+- **Responsive Design**: Mobile-first with Tailwind CSS
+- **Dark/Light Mode**: Toggle with localStorage persistence
+- **Loading States**: Spinners and progress bars for all operations
+- **Error Handling**: User-friendly error messages and retry options
+
+### JavaScript Requirements
+- **File Upload**: Drag-drop with progress and validation
+- **AJAX Calls**: All tool interactions without page refresh
+- **Data Visualization**: Charts.js for before/after comparisons
+- **Code Highlighting**: Prism.js for syntax highlighting
+- **Copy-to-Clipboard**: Easy code copying functionality
+
+## DeepSeek API Integration
+
+### AI Client Setup
+- **Centralized API Client**: Reusable class for all DeepSeek interactions
+- **Prompt Templates**: Specialized prompts for each tool
+- **Error Handling**: Graceful fallbacks and retry logic
+- **Token Management**: Efficient prompt design to minimize costs
+- **Response Parsing**: Structured output parsing for each tool
+
+### Cost Optimization
+- **Prompt Engineering**: Minimize token usage while maximizing quality
+- **Caching Strategy**: Cache similar requests to reduce API calls
+- **Background Processing**: Use Django-Q for long-running AI tasks
+- **Rate Limiting**: Prevent API abuse and cost overruns
+
+## Database Design
+
+### Core Models
+- **User**: Extended Django user with subscription info
+- **ToolUsage**: Track usage for freemium limits
+- **AIGeneration**: Cache AI responses for similar inputs
+- **FileUpload**: Manage temporary file storage with cleanup
+- **Subscription**: Handle premium user payments
+
+### Performance Considerations
+- **Indexing**: Proper database indexes for query optimization
+- **File Cleanup**: Automated cleanup of temporary uploads
+- **Query Optimization**: Efficient database queries
+- **Caching**: Django cache framework for frequently accessed data
+
+## Security Requirements
+- **File Validation**: Strict file type and size validation
+- **Input Sanitization**: Clean all user inputs
+- **CSRF Protection**: Django's built-in CSRF protection
+- **Rate Limiting**: Prevent abuse and API overuse
+- **Data Privacy**: Automatic cleanup of user data
+- **Environment Variables**: Secure storage of API keys
+
+## Development Phases
+
+### Phase 1 (Week 1-2): Foundation
+- Django project setup with authentication
+- Base templates and navigation
+- DeepSeek API integration
+- File upload system
+- User dashboard
+
+### Phase 2 (Week 3-4): Core Tools
+- AI Data Janitor (complete implementation)
+- Smart Feature Suggester
+- Basic UI/UX for both tools
+- Usage tracking and limits
+
+### Phase 3 (Week 5-6): Expansion
+- ML Performance Debugger
+- Universal SQL Translator
+- Enhanced UI components
+- Premium features
+
+### Phase 4 (Week 7-8): Advanced Tools
+- Remaining 6 tools implementation
+- Payment integration
+- Performance optimization
+- Mobile responsiveness
+
+### Phase 5 (Week 9-10): Launch Preparation
+- Testing and bug fixes
+- Documentation and help sections
+- Analytics integration
+- SEO optimization
+- Marketing materials
+
+## Replit-Specific Configuration
+
+### Environment Setup
+- **Python Version**: 3.11+
+- **Django Settings**: Configured for Replit's environment
+- **Static Files**: Proper static file serving
+- **Database**: SQLite with proper file paths
+- **Environment Variables**: Replit secrets for API keys
+
+### File Structure
+- **Proper .replit Configuration**: Python web server setup
+- **Requirements Management**: Complete requirements.txt
+- **Static File Handling**: Correct paths for CSS/JS/images
+- **Media Upload Directory**: Proper permissions and cleanup
+
+## Success Metrics & Monetization
+
+### Key Performance Indicators
+- **User Acquisition**: 1000+ users in first month
+- **Tool Usage**: Average 5 tool uses per user per week
+- **Conversion Rate**: 20% free to premium conversion
+- **Retention**: 80% user retention after 30 days
+- **Revenue**: $2000+ monthly recurring revenue by month 3
+
+### Revenue Strategy
+- **Freemium Model**: 5 uses per tool per day for free users
+- **Premium Tier**: $9/month for unlimited usage + advanced features
+- **Enterprise**: Custom pricing for teams and API access
+- **Affiliate**: Commission from recommended tools and services
+
+## Marketing & Growth Strategy
+
+### Content Marketing
+- **SEO-Optimized Landing Pages**: Each tool has dedicated landing page
+- **Blog Content**: Data science tutorials featuring the tools
+- **Social Proof**: User testimonials and case studies
+- **Community Engagement**: Reddit, Stack Overflow, LinkedIn presence
+
+### Viral Features
+- **Shareable Results**: Easy sharing of tool outputs
+- **Referral Program**: Credits for successful referrals
+- **Open Source Components**: Release some utilities as open source
+- **API Access**: Allow integrations with other tools
+
+This comprehensive prompt provides everything needed to build a complete AI-powered data science toolkit using Django with HTML/CSS/JS frontend. The focus is on solving real daily problems with unique, valuable solutions that drive user engagement and conversion to premium subscriptions.
