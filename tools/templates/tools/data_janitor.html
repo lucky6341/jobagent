@@ -696,7 +696,13 @@
             document.getElementById('total-rows').textContent = analysis.basic_info.total_rows.toLocaleString();
             document.getElementById('total-columns').textContent = analysis.basic_info.total_columns;
             
-            const avgMissing = Object.values(analysis.missing_data).reduce((sum, col) => sum + col.percentage, 0) / Object.keys(analysis.missing_data).length;
+            let avgMissing = 0;
+            if (analysis.missing_data && analysis.missing_data.summary) {
+                avgMissing = analysis.missing_data.summary.overall_missing_percentage;
+            } else if (analysis.missing_data && analysis.missing_data.by_column) {
+                const missingValues = Object.values(analysis.missing_data.by_column);
+                avgMissing = missingValues.reduce((sum, col) => sum + col.percentage, 0) / missingValues.length;
+            }
             document.getElementById('missing-data').textContent = avgMissing.toFixed(1) + '%';
             document.getElementById('duplicates').textContent = analysis.basic_info.duplicated_rows;
             

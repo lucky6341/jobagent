@@ -89,81 +89,90 @@ class DeepSeekClient:
             return self._get_fallback_strategy(analysis_summary)
     
     def _get_fallback_strategy(self, analysis: Dict) -> Dict[str, Any]:
-        """Fallback cleaning strategy based on data analysis"""
-        strategy = {
-            "priority_actions": [],
-            "cleaning_strategy": {
-                "handle_missing": False,
-                "missing_strategy": "drop_rows",
-                "remove_duplicates": False,
-                "remove_outliers": False,
-                "optimize_dtypes": True
-            },
-            "expected_improvement": "5-15%",
-            "warnings": []
-        }
+        """Provide intelligent fallback strategy when AI API is not available"""
         
-        # Basic rule-based recommendations
+        priority_actions = []
+        
+        # Check if missing_data has new structure
+        missing_data = analysis.get('missing_data', {})
+        if 'by_column' in missing_data:
+            # New structure with detailed analysis
+            for col, data in missing_data['by_column'].items():
+                if data['percentage'] > 50:  
+                    priority_actions.append({
+                        "action": f"drop_column_{col.replace(' ', '_')}",
+                        "strategy": "drop",
+                        "reason": f"Column '{col}' has {data['percentage']:.1f}% missing values - consider dropping",
+                        "impact": "high"
+                    })
+                elif data['percentage'] > 20:
+                    priority_actions.append({
+                        "action": f"fill_missing_{col.replace(' ', '_')}",
+                        "strategy": "fill",
+                        "reason": f"Column '{col}' has {data['percentage']:.1f}% missing values - needs imputation",
+                        "impact": "medium"
+                    })
+                elif data['percentage'] > 0:
+                    priority_actions.append({
+                        "action": f"fill_missing_{col.replace(' ', '_')}",
+                        "strategy": "fill",
+                        "reason": f"Column '{col}' has {data['percentage']:.1f}% missing values",
+                        "impact": "low"
+                    })
+        else:
+            # Fallback for old structure
+            for col, data in missing_data.items():
+                if isinstance(data, dict) and 'percentage' in data:
+                    if data['percentage'] > 20:
+                        priority_actions.append({
+                            "action": f"handle_missing_{col}",
+                            "strategy": "fill",
+                            "reason": f"Column '{col}' has {data['percentage']:.1f}% missing values",
+                            "impact": "medium"
+                        })
+        
+        # Duplicate analysis
         if analysis['basic_info']['duplicate_percentage'] > 1:
-            strategy['cleaning_strategy']['remove_duplicates'] = True
-            strategy['priority_actions'].append({
+            priority_actions.append({
                 "action": "remove_duplicates",
                 "reason": f"Found {analysis['basic_info']['duplicated_rows']} duplicate rows ({analysis['basic_info']['duplicate_percentage']:.1f}%)",
                 "impact": "medium"
             })
         
-        # Check for high missing data
-        high_missing_cols = [col for col, data in analysis['missing_data'].items() if data['percentage'] > 20]
-        if high_missing_cols:
-            strategy['cleaning_strategy']['handle_missing'] = True
-            strategy['cleaning_strategy']['missing_strategy'] = 'fill_smart'
-            strategy['priority_actions'].append({
-                "action": "handle_missing_data",
-                "reason": f"Columns with high missing data: {', '.join(high_missing_cols)}",
+        # Data type issues
+        object_columns = 0
+        for col, col_data in analysis.get('column_analysis', {}).items():
+            if col_data.get('data_type') == 'object':
+                object_columns += 1
+                # Check if this might be a numeric column stored as text
+                if 'AGE' in col.upper() or 'AMOUNT' in col.upper() or 'PRICE' in col.upper():
+                    priority_actions.append({
+                        "action": f"convert_datatype_{col.replace(' ', '_')}",
+                        "reason": f"Column '{col}' appears to contain numeric data but stored as text",
+                        "impact": "medium"
+                    })
+        
+        # Data quality issues
+        quality_score = analysis.get('quality_score', 100)
+        if quality_score < 50:
+            priority_actions.append({
+                "action": "comprehensive_cleanup",
+                "reason": f"Data quality score is {quality_score}/100 - comprehensive cleaning needed",
                 "impact": "high"
             })
         
-        # Check for moderate missing data
-        moderate_missing_cols = [col for col, data in analysis['missing_data'].items() if 5 < data['percentage'] <= 20]
-        if moderate_missing_cols and not high_missing_cols:
-            strategy['cleaning_strategy']['handle_missing'] = True
-            strategy['cleaning_strategy']['missing_strategy'] = 'fill_smart'
-            strategy['priority_actions'].append({
-                "action": "handle_missing_data",
-                "reason": f"Columns with moderate missing data: {', '.join(moderate_missing_cols)}",
-                "impact": "medium"
-            })
-        
-        # Check for outliers
-        outlier_cols = []
-        for col, col_data in analysis['column_analysis'].items():
-            if 'outliers_count' in col_data and col_data['outliers_count'] > 0:
-                outlier_pct = col_data['outliers_count'] / analysis['basic_info']['total_rows'] * 100
-                if outlier_pct > 5:
-                    outlier_cols.append(col)
-        
-        if outlier_cols:
-            strategy['cleaning_strategy']['remove_outliers'] = True
-            strategy['priority_actions'].append({
-                "action": "remove_outliers",
-                "reason": f"High outlier percentage in columns: {', '.join(outlier_cols)}",
-                "impact": "medium"
-            })
-            strategy['warnings'].append("Removing outliers may result in data loss")
-        
-        # Calculate expected improvement
-        improvement_factors = 0
-        if strategy['cleaning_strategy']['remove_duplicates']:
-            improvement_factors += analysis['basic_info']['duplicate_percentage'] * 0.3
-        if strategy['cleaning_strategy']['handle_missing']:
-            avg_missing = sum([data['percentage'] for data in analysis['missing_data'].values()]) / len(analysis['missing_data'])
-            improvement_factors += avg_missing * 0.5
-        if strategy['cleaning_strategy']['remove_outliers']:
-            improvement_factors += 5  # Estimated improvement from outlier removal
-        
-        strategy['expected_improvement'] = f"{min(improvement_factors, 30):.1f}%"
-        
-        return strategy
+        return {
+            "priority_actions": priority_actions,
+            "cleaning_strategy": {
+                "handle_missing": len([a for a in priority_actions if 'missing' in a['action']]) > 0,
+                "missing_strategy": "fill_smart",
+                "remove_duplicates": analysis['basic_info']['duplicate_percentage'] > 0,
+                "remove_outliers": False,
+                "optimize_dtypes": object_columns > 0
+            },
+            "expected_improvement": f"{min(30, max(10, 100 - quality_score))}%",
+            "warnings": ["Review data types and formats", "Verify missing data handling strategy"]
+        }
     
     def generate_feature_suggestions(self, dataset_info: Dict, domain: str, target_variable: str) -> Dict[str, Any]:
         """Generate feature engineering suggestions using AI"""

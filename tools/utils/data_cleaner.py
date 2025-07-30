@@ -103,23 +103,23 @@ class DataCleaner:
             return 'utf-8'
     
     def _clean_loaded_data(self):
-        """Clean up messy data after loading"""
+        """Clean up messy data after loading but preserve missing data for analysis"""
         if self.df is None:
             return
         
-        # Strip whitespace from string columns
-        for col in self.df.columns:
-            if self.df[col].dtype == 'object':
-                self.df[col] = self.df[col].astype(str).str.strip()
-        
-        # Strip whitespace from column names
+        # Strip whitespace from column names first
         self.df.columns = self.df.columns.str.strip()
         
-        # Replace common null representations
-        null_values = ['NULL', 'null', 'None', 'none', 'N/A', 'n/a', 'NA', 'na', '', ' ']
-        self.df = self.df.replace(null_values, pd.NA)
+        # Strip whitespace from string columns but preserve empty/null indicators for analysis
+        for col in self.df.columns:
+            if self.df[col].dtype == 'object':
+                # Convert to string and strip whitespace, but keep track of original nulls
+                self.df[col] = self.df[col].astype(str).str.strip()
+                # Mark common null representations as proper NaN for analysis
+                null_values = ['NULL', 'null', 'None', 'none', 'N/A', 'n/a', 'NA', 'na', '', 'nan']
+                self.df[col] = self.df[col].replace(null_values, pd.NA)
         
-        # Remove completely empty rows
+        # Remove completely empty rows (all NaN)
         self.df = self.df.dropna(how='all')
         
         print(f"Data cleaned: {self.df.shape[0]} rows, {self.df.shape[1]} columns")
@@ -143,14 +143,30 @@ class DataCleaner:
             'quality_score': 0
         }
         
-        # Missing data analysis
+        # Missing data analysis with more detail
         missing_counts = self.df.isnull().sum()
         missing_percentages = (missing_counts / len(self.df) * 100).round(2)
         
+        total_missing_cells = missing_counts.sum()
+        total_cells = len(self.df) * len(self.df.columns)
+        overall_missing_pct = (total_missing_cells / total_cells * 100).round(2)
+        
+        analysis['missing_data'] = {
+            'summary': {
+                'total_missing_cells': int(total_missing_cells),
+                'total_cells': int(total_cells),
+                'overall_missing_percentage': float(overall_missing_pct),
+                'columns_with_missing': int((missing_counts > 0).sum()),
+                'completely_empty_columns': int((missing_counts == len(self.df)).sum())
+            },
+            'by_column': {}
+        }
+        
         for col in self.df.columns:
-            analysis['missing_data'][col] = {
+            analysis['missing_data']['by_column'][col] = {
                 'count': int(missing_counts[col]),
-                'percentage': float(missing_percentages[col])
+                'percentage': float(missing_percentages[col]),
+                'severity': 'high' if missing_percentages[col] > 50 else 'medium' if missing_percentages[col] > 20 else 'low'
             }
         
         # Data types
@@ -225,12 +241,25 @@ class DataCleaner:
         """Calculate overall data quality score (0-100)"""
         score = 100.0
         
-        # Penalize missing data
-        total_missing_pct = sum([col['percentage'] for col in analysis['missing_data'].values()]) / len(analysis['missing_data'])
-        score -= total_missing_pct * 0.5
+        # Penalize missing data heavily
+        if 'by_column' in analysis['missing_data']:
+            total_missing_pct = sum([col['percentage'] for col in analysis['missing_data']['by_column'].values()]) / len(analysis['missing_data']['by_column'])
+        else:
+            total_missing_pct = analysis['missing_data']['summary']['overall_missing_percentage'] if 'summary' in analysis['missing_data'] else 0
+        score -= total_missing_pct * 1.5  # Increase penalty
         
         # Penalize duplicates
-        score -= analysis['basic_info']['duplicate_percentage'] * 0.3
+        score -= analysis['basic_info']['duplicate_percentage'] * 2.0  # Increase penalty
+        
+        # Penalize data inconsistencies
+        inconsistency_penalty = 0
+        for col, col_data in analysis['column_analysis'].items():
+            # Check for mixed data types (numeric values stored as strings)
+            if col_data['data_type'] == 'object':
+                # This suggests potential data type issues
+                inconsistency_penalty += 5
+        
+        score -= inconsistency_penalty
         
         # Penalize columns with too many outliers
         outlier_penalty = 0
