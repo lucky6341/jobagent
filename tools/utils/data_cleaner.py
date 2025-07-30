@@ -189,12 +189,19 @@ class DataCleaner:
                     min_val = self.df[col].min()
                     max_val = self.df[col].max()
                     
+                    # Safe outlier count using column reference
+                    outliers_count = 0
+                    try:
+                        outliers_count = self._count_outliers_iqr(self.df[col])
+                    except Exception as e:
+                        print(f"Error counting outliers for {col}: {e}")
+                    
                     col_analysis.update({
                         'mean': float(mean_val) if pd.notna(mean_val) else None,
                         'std': float(std_val) if pd.notna(std_val) else None,
                         'min': float(min_val) if pd.notna(min_val) else None,
                         'max': float(max_val) if pd.notna(max_val) else None,
-                        'outliers_count': self._count_outliers_iqr(self.df[col]),
+                        'outliers_count': outliers_count,
                         'zero_values': int((self.df[col] == 0).sum())
                     })
                 except Exception as e:
@@ -234,17 +241,27 @@ class DataCleaner:
     
     def _count_outliers_iqr(self, series: pd.Series) -> int:
         """Count outliers using IQR method"""
-        if not pd.api.types.is_numeric_dtype(series) or series.isna().all():
+        try:
+            if not pd.api.types.is_numeric_dtype(series) or series.isna().all():
+                return 0
+            
+            # Convert to numeric, coercing errors to NaN
+            numeric_series = pd.to_numeric(series, errors='coerce').dropna()
+            
+            if len(numeric_series) < 4:  # Need at least 4 points for quartiles
+                return 0
+            
+            Q1 = numeric_series.quantile(0.25)
+            Q3 = numeric_series.quantile(0.75)
+            IQR = Q3 - Q1
+            lower_bound = Q1 - 1.5 * IQR
+            upper_bound = Q3 + 1.5 * IQR
+            
+            outliers = numeric_series[(numeric_series < lower_bound) | (numeric_series > upper_bound)]
+            return len(outliers)
+        except Exception as e:
+            print(f"Error in outlier detection: {e}")
             return 0
-        
-        Q1 = series.quantile(0.25)
-        Q3 = series.quantile(0.75)
-        IQR = Q3 - Q1
-        lower_bound = Q1 - 1.5 * IQR
-        upper_bound = Q3 + 1.5 * IQR
-        
-        outliers = series[(series < lower_bound) | (series > upper_bound)]
-        return len(outliers)
     
     def _calculate_quality_score(self, analysis: Dict) -> float:
         """Calculate overall data quality score (0-100)"""

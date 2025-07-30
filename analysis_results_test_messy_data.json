@@ -1,0 +1,260 @@
+{
+  "analysis": {
+    "basic_info": {
+      "total_rows": 8,
+      "total_columns": 8,
+      "memory_usage_mb": 0.0,
+      "duplicated_rows": 0,
+      "duplicate_percentage": 0.0
+    },
+    "missing_data": {
+      "summary": {
+        "total_missing_cells": 8,
+        "total_cells": 64,
+        "overall_missing_percentage": 12.5,
+        "columns_with_missing": 5,
+        "completely_empty_columns": 0
+      },
+      "by_column": {
+        "Full Name": {
+          "count": 0,
+          "percentage": 0.0,
+          "severity": "low"
+        },
+        "email": {
+          "count": 0,
+          "percentage": 0.0,
+          "severity": "low"
+        },
+        "phone number": {
+          "count": 1,
+          "percentage": 12.5,
+          "severity": "low"
+        },
+        "AGE": {
+          "count": 2,
+          "percentage": 25.0,
+          "severity": "medium"
+        },
+        "joined_date": {
+          "count": 0,
+          "percentage": 0.0,
+          "severity": "low"
+        },
+        "city": {
+          "count": 1,
+          "percentage": 12.5,
+          "severity": "low"
+        },
+        "purchase amount$": {
+          "count": 1,
+          "percentage": 12.5,
+          "severity": "low"
+        },
+        "Notes": {
+          "count": 3,
+          "percentage": 37.5,
+          "severity": "medium"
+        }
+      }
+    },
+    "data_types": {
+      "Full Name": "object",
+      "email": "object",
+      "phone number": "object",
+      "AGE": "object",
+      "joined_date": "object",
+      "city": "object",
+      "purchase amount$": "object",
+      "Notes": "object"
+    },
+    "column_analysis": {
+      "Full Name": {
+        "unique_values": 7,
+        "unique_percentage": 87.5,
+        "most_frequent": "John Doe",
+        "data_type": "object",
+        "avg_length": 9.625,
+        "empty_strings": 0,
+        "potential_categories": false
+      },
+      "email": {
+        "unique_values": 8,
+        "unique_percentage": 100.0,
+        "most_frequent": "anna marie@email.com",
+        "data_type": "object",
+        "avg_length": 19.0,
+        "empty_strings": 0,
+        "potential_categories": false
+      },
+      "phone number": {
+        "unique_values": 6,
+        "unique_percentage": 75.0,
+        "most_frequent": "1234567890",
+        "data_type": "object",
+        "avg_length": 9.5,
+        "empty_strings": 0,
+        "potential_categories": false
+      },
+      "AGE": {
+        "unique_values": 5,
+        "unique_percentage": 62.5,
+        "most_frequent": "29",
+        "data_type": "object",
+        "avg_length": 3.625,
+        "empty_strings": 0,
+        "potential_categories": false
+      },
+      "joined_date": {
+        "unique_values": 8,
+        "unique_percentage": 100.0,
+        "most_frequent": "03.03.2019",
+        "data_type": "object",
+        "avg_length": 10.0,
+        "empty_strings": 0,
+        "potential_categories": false
+      },
+      "city": {
+        "unique_values": 6,
+        "unique_percentage": 75.0,
+        "most_frequent": "New York",
+        "data_type": "object",
+        "avg_length": 8.0,
+        "empty_strings": 0,
+        "potential_categories": false
+      },
+      "purchase amount$": {
+        "unique_values": 7,
+        "unique_percentage": 87.5,
+        "most_frequent": "$ 510.50",
+        "data_type": "object",
+        "avg_length": 5.875,
+        "empty_strings": 0,
+        "potential_categories": false
+      },
+      "Notes": {
+        "unique_values": 5,
+        "unique_percentage": 62.5,
+        "most_frequent": "Loyal Customer",
+        "data_type": "object",
+        "avg_length": 9.5,
+        "empty_strings": 0,
+        "potential_categories": false
+      }
+    },
+    "quality_score": 41.2
+  },
+  "recommendations": {
+    "priority_actions": [
+      {
+        "action": "fill_missing_phone_number",
+        "strategy": "fill",
+        "reason": "Column 'phone number' has 12.5% missing values",
+        "impact": "low"
+      },
+      {
+        "action": "fill_missing_AGE",
+        "strategy": "fill",
+        "reason": "Column 'AGE' has 25.0% missing values - needs imputation",
+        "impact": "medium"
+      },
+      {
+        "action": "fill_missing_city",
+        "strategy": "fill",
+        "reason": "Column 'city' has 12.5% missing values",
+        "impact": "low"
+      },
+      {
+        "action": "fill_missing_purchase_amount$",
+        "strategy": "fill",
+        "reason": "Column 'purchase amount$' has 12.5% missing values",
+        "impact": "low"
+      },
+      {
+        "action": "fill_missing_Notes",
+        "strategy": "fill",
+        "reason": "Column 'Notes' has 37.5% missing values - needs imputation",
+        "impact": "medium"
+      },
+      {
+        "action": "convert_datatype_AGE",
+        "reason": "Column 'AGE' appears to contain numeric data but stored as text",
+        "impact": "medium"
+      },
+      {
+        "action": "convert_datatype_purchase_amount$",
+        "reason": "Column 'purchase amount$' appears to contain numeric data but stored as text",
+        "impact": "medium"
+      },
+      {
+        "action": "comprehensive_cleanup",
+        "reason": "Data quality score is 41.2/100 - comprehensive cleaning needed",
+        "impact": "high"
+      }
+    ],
+    "cleaning_strategy": {
+      "handle_missing": true,
+      "missing_strategy": "fill_smart",
+      "remove_duplicates": false,
+      "remove_outliers": false,
+      "optimize_dtypes": true
+    },
+    "expected_improvement": "30%",
+    "warnings": [
+      "Review data types and formats",
+      "Verify missing data handling strategy"
+    ]
+  },
+  "preview": [
+    {
+      "Full Name": "John Doe",
+      "email": "john.doe@@email.com",
+      "phone number": "1234567890",
+      "AGE": "29",
+      "joined_date": "2021/04/15",
+      "city": "New York",
+      "purchase amount$": "$300.00",
+      "Notes": "Loyal Customer"
+    },
+    {
+      "Full Name": "jane SMITH",
+      "email": "jane_smith@email.com",
+      "phone number": "9876543210",
+      "AGE": null,
+      "joined_date": "15-06-2020",
+      "city": "los angeles",
+      "purchase amount$": "USD 450",
+      "Notes": null
+    },
+    {
+      "Full Name": "Robert",
+      "email": "robert@email",
+      "phone number": "0001112222",
+      "AGE": "Thirty-five",
+      "joined_date": "03.03.2019",
+      "city": "San Francisco",
+      "purchase amount$": "399.99$",
+      "Notes": null
+    },
+    {
+      "Full Name": "Emily Davis",
+      "email": "emily.davis@email.com",
+      "phone number": "9998887777",
+      "AGE": "28",
+      "joined_date": "2022-12-01",
+      "city": null,
+      "purchase amount$": "$250",
+      "Notes": "paid in full"
+    },
+    {
+      "Full Name": "Chris O'Neil",
+      "email": "chris.oneil@email.com",
+      "phone number": null,
+      "AGE": "45",
+      "joined_date": "2023.01.10",
+      "city": "Chicago",
+      "purchase amount$": null,
+      "Notes": "New user"
+    }
+  ]
+}
