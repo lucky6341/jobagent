@@ -3,6 +3,7 @@ import numpy as np
 from typing import Dict, Any, Tuple, List
 import json
 import io
+import chardet
 
 class DataCleaner:
     def __init__(self, file_path: str = None, df: pd.DataFrame = None):
@@ -12,10 +13,25 @@ class DataCleaner:
         self.cleaning_steps = []
         
     def load_data(self) -> bool:
-        """Load data from file"""
+        """Load data from file with encoding detection"""
         try:
             if self.file_path.lower().endswith('.csv'):
-                self.df = pd.read_csv(self.file_path)
+                # Detect encoding for CSV files
+                encoding = self._detect_encoding(self.file_path)
+                try:
+                    self.df = pd.read_csv(self.file_path, encoding=encoding)
+                except UnicodeDecodeError:
+                    # Fallback encodings
+                    for fallback_encoding in ['latin-1', 'iso-8859-1', 'cp1252']:
+                        try:
+                            self.df = pd.read_csv(self.file_path, encoding=fallback_encoding)
+                            print(f"Successfully loaded with {fallback_encoding} encoding")
+                            break
+                        except UnicodeDecodeError:
+                            continue
+                    else:
+                        raise UnicodeDecodeError("Could not decode file with any encoding")
+                        
             elif self.file_path.lower().endswith(('.xlsx', '.xls')):
                 self.df = pd.read_excel(self.file_path)
             elif self.file_path.lower().endswith('.json'):
@@ -28,6 +44,26 @@ class DataCleaner:
         except Exception as e:
             print(f"Error loading data: {e}")
             return False
+    
+    def _detect_encoding(self, file_path: str) -> str:
+        """Detect file encoding using chardet"""
+        try:
+            with open(file_path, 'rb') as file:
+                # Read first 10KB for encoding detection
+                raw_data = file.read(10000)
+                result = chardet.detect(raw_data)
+                encoding = result.get('encoding', 'utf-8')
+                confidence = result.get('confidence', 0)
+                
+                # Use utf-8 if confidence is too low
+                if confidence < 0.7:
+                    encoding = 'utf-8'
+                    
+                print(f"Detected encoding: {encoding} (confidence: {confidence})")
+                return encoding
+        except Exception as e:
+            print(f"Encoding detection failed: {e}")
+            return 'utf-8'
     
     def analyze_data_quality(self) -> Dict[str, Any]:
         """Comprehensive data quality analysis"""
