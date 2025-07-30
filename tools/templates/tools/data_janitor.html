@@ -733,7 +733,18 @@
         }
         
         function cleanData() {
-            if (!currentJobId) return;
+            if (!currentJobId) {
+                showError('Please upload a file first before cleaning data.');
+                return;
+            }
+            
+            // Disable button to prevent multiple clicks
+            const cleanBtn = document.getElementById('clean-btn');
+            cleanBtn.disabled = true;
+            cleanBtn.innerHTML = `
+                <div class="loading-spinner" style="width: 16px; height: 16px; margin-right: 8px;"></div>
+                Processing...
+            `;
             
             showLoading();
             
@@ -755,9 +766,24 @@
                     cleaning_options: cleaningOptions
                 })
             })
-            .then(response => response.json())
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                return response.json();
+            })
             .then(data => {
                 hideLoading();
+                
+                // Re-enable button
+                cleanBtn.disabled = false;
+                cleanBtn.innerHTML = `
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                    </svg>
+                    Clean My Data
+                `;
+                
                 if (data.error) {
                     showError(data.error);
                 } else {
@@ -767,7 +793,18 @@
             })
             .catch(error => {
                 hideLoading();
+                
+                // Re-enable button
+                cleanBtn.disabled = false;
+                cleanBtn.innerHTML = `
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                    </svg>
+                    Clean My Data
+                `;
+                
                 showError('Cleaning failed: ' + error.message);
+                console.error('Cleaning error:', error);
             });
         }
         
@@ -834,6 +871,11 @@
         
         function showResultsSection() {
             resultsSection.style.display = 'block';
+            // Scroll to results section for better UX
+            resultsSection.scrollIntoView({ 
+                behavior: 'smooth',
+                block: 'start'
+            });
         }
         
         function copyCode() {
