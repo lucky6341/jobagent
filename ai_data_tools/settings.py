@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 from pathlib import Path
+import os
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -126,6 +127,10 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# AI Integration Settings (will use fallback if not provided)
-DEEPSEEK_API_KEY = None  # Add your DeepSeek API key here
+# AI Integration Settings
+# For local deployment, add your API keys here or via environment variables
+DEEPSEEK_API_KEY = os.getenv('DEEPSEEK_API_KEY')  # Get from environment
 DEEPSEEK_BASE_URL = 'https://api.deepseek.com/v1'
+OPENAI_API_KEY = os.getenv('OPENAI_API_KEY')  # Alternative AI provider
+
+# Development note: Without API keys, system uses intelligent rule-based fallbacks

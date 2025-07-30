@@ -74,8 +74,9 @@ UI/UX: Modern design elements from 21st.dev.
 ## External Dependencies
 
 ### AI Services
-- **OpenAI API**: Primary AI provider for all intelligent features
-- **Model**: GPT-4o for high-quality code generation and analysis
+- **DeepSeek API**: Primary AI provider for intelligent data cleaning recommendations
+- **OpenAI API**: Alternative AI provider for advanced features
+- **Fallback System**: Rule-based recommendations when API keys not available
 
 ### Database Services
 - **Neon Database**: Serverless PostgreSQL hosting
