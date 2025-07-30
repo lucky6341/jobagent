@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL Translator - AI Database Query Translation Tool</title>
+    <meta name="description" content="Translate SQL queries between different database dialects with AI-powered analysis.">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Custom Styles -->
+    <style>
+        {% include 'tools/styles.css' %}
+        
+        /* SQL Translator Specific Styles */
+        .translator-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+            min-height: 100vh;
+            padding-top: 120px;
+        }
+        
+        .translation-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .sql-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+        }
+        
+        .sql-textarea {
+            width: 100%;
+            height: 300px;
+            background: var(--bg-primary);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius);
+            padding: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            resize: vertical;
+        }
+        
+        .dialect-selector {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+        
+        .dialect-option {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius);
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+        
+        .dialect-option:hover {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .dialect-option.selected {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        .translate-btn-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 2rem 0;
+        }
+        
+        .translate-btn {
+            background: linear-gradient(135deg, var(--secondary), var(--secondary-dark));
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .translate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--secondary-glow);
+        }
+        
+        .analysis-section {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+        
+        .analysis-card {
+            background: var(--bg-tertiary);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+        }
+        
+        .change-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+            padding: 0.5rem;
+            background: var(--bg-secondary);
+            border-radius: var(--border-radius);
+            font-size: 0.9rem;
+        }
+        
+        .change-icon {
+            color: var(--secondary);
+            margin-top: 0.1rem;
+            flex-shrink: 0;
+        }
+        
+        @media (max-width: 768px) {
+            .translator-container {
+                padding: 1rem;
+                padding-top: 100px;
+            }
+            
+            .translation-panel {
+                grid-template-columns: 1fr;
+            }
+            
+            .dialect-selector {
+                justify-content: center;
+            }
+            
+            .analysis-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Particle Canvas Background -->
+    <canvas id="particle-canvas"></canvas>
+    
+    <!-- Page Overlay -->
+    <div id="page-overlay"></div>
+    
+    <!-- Back Button -->
+    <a href="/" class="back-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+        </svg>
+    </a>
+    
+    <!-- Main Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <h1>SQL Translator</h1>
+                <span class="brand-subtitle">AI-Powered Database Query Translation</span>
+            </div>
+            <div class="nav-menu">
+                <a href="/" class="nav-link">Home</a>
+                <a href="#tools" class="nav-link">Tools</a>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="translator-container">
+        <div class="suggester-header">
+            <h1 class="suggester-title">SQL Translator</h1>
+            <p class="suggester-subtitle">
+                Translate SQL queries between different database dialects with AI-powered compatibility analysis
+            </p>
+        </div>
+        
+        <!-- Translation Panel -->
+        <div class="translation-panel">
+            <!-- Source SQL -->
+            <div class="sql-panel">
+                <h3 class="category-title" style="margin-bottom: 1rem;">Source Query</h3>
+                <div class="input-group">
+                    <label>Source Database</label>
+                    <div class="dialect-selector" id="source-dialects">
+                        <div class="dialect-option selected" data-dialect="mysql">MySQL</div>
+                        <div class="dialect-option" data-dialect="postgresql">PostgreSQL</div>
+                        <div class="dialect-option" data-dialect="sqlite">SQLite</div>
+                        <div class="dialect-option" data-dialect="oracle">Oracle</div>
+                        <div class="dialect-option" data-dialect="sqlserver">SQL Server</div>
+                    </div>
+                </div>
+                <textarea id="source-query" class="sql-textarea" placeholder="Enter your SQL query here...
+Example:
+SELECT `user_id`, `name`, `email`
+FROM `users` 
+WHERE `created_at` >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+ORDER BY `created_at` DESC
+LIMIT 100;"></textarea>
+            </div>
+            
+            <!-- Target SQL -->
+            <div class="sql-panel">
+                <h3 class="category-title" style="margin-bottom: 1rem;">Translated Query</h3>
+                <div class="input-group">
+                    <label>Target Database</label>
+                    <div class="dialect-selector" id="target-dialects">
+                        <div class="dialect-option" data-dialect="mysql">MySQL</div>
+                        <div class="dialect-option selected" data-dialect="postgresql">PostgreSQL</div>
+                        <div class="dialect-option" data-dialect="sqlite">SQLite</div>
+                        <div class="dialect-option" data-dialect="oracle">Oracle</div>
+                        <div class="dialect-option" data-dialect="sqlserver">SQL Server</div>
+                    </div>
+                </div>
+                <textarea id="target-query" class="sql-textarea" placeholder="Translated query will appear here..." readonly></textarea>
+            </div>
+        </div>
+        
+        <!-- Translate Button -->
+        <div class="translate-btn-container">
+            <button class="translate-btn" onclick="translateQuery()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M7 8h10m0 0l-4-4m4 4l-4 4m-6 4h10m0 0l-4-4m4 4l-4 4"/>
+                </svg>
+                Translate Query
+            </button>
+        </div>
+        
+        <!-- Loading -->
+        <div class="loading" id="loading">
+            <div class="loading-spinner"></div>
+            <p>Translating SQL query...</p>
+        </div>
+        
+        <!-- Error Message -->
+        <div class="error-message" id="error-message"></div>
+        
+        <!-- Analysis Section -->
+        <div class="analysis-section" id="analysis-section" style="display: none;">
+            <h3 class="category-title" style="margin-bottom: 2rem;">Translation Analysis</h3>
+            <div class="analysis-grid">
+                <div class="analysis-card">
+                    <div class="insight-title">Changes Made</div>
+                    <div id="changes-content">
+                        <!-- Changes will be populated here -->
+                    </div>
+                </div>
+                <div class="analysis-card">
+                    <div class="insight-title">Compatibility Notes</div>
+                    <div id="compatibility-content">
+                        <!-- Compatibility notes will be populated here -->
+                    </div>
+                </div>
+                <div class="analysis-card">
+                    <div class="insight-title">Potential Issues</div>
+                    <div id="issues-content">
+                        <!-- Issues will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        {% include 'tools/scripts.js' %}
+        
+        let sourceDialect = 'mysql';
+        let targetDialect = 'postgresql';
+        
+        // Source dialect selection
+        document.querySelectorAll('#source-dialects .dialect-option').forEach(option => {
+            option.addEventListener('click', () => {
+                document.querySelectorAll('#source-dialects .dialect-option').forEach(opt => opt.classList.remove('selected'));
+                option.classList.add('selected');
+                sourceDialect = option.dataset.dialect;
+            });
+        });
+        
+        // Target dialect selection
+        document.querySelectorAll('#target-dialects .dialect-option').forEach(option => {
+            option.addEventListener('click', () => {
+                document.querySelectorAll('#target-dialects .dialect-option').forEach(opt => opt.classList.remove('selected'));
+                option.classList.add('selected');
+                targetDialect = option.dataset.dialect;
+            });
+        });
+        
+        function translateQuery() {
+            const sourceQuery = document.getElementById('source-query').value.trim();
+            
+            if (!sourceQuery) {
+                showError('Please enter a SQL query to translate');
+                return;
+            }
+            
+            if (sourceDialect === targetDialect) {
+                showError('Source and target databases must be different');
+                return;
+            }
+            
+            hideResults();
+            showLoading();
+            
+            fetch('/sql-translator/translate/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    query: sourceQuery,
+                    source_dialect: sourceDialect,
+                    target_dialect: targetDialect
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    displayTranslation(data.translation);
+                    showResults();
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                showError('Translation failed: ' + error.message);
+            });
+        }
+        
+        function displayTranslation(translation) {
+            // Display translated query
+            document.getElementById('target-query').value = translation.translated_query;
+            
+            // Display changes
+            const changesContainer = document.getElementById('changes-content');
+            changesContainer.innerHTML = '';
+            translation.changes_made.forEach(change => {
+                const item = document.createElement('div');
+                item.className = 'change-item';
+                item.innerHTML = `
+                    <svg class="change-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 12l2 2 4-4M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9 9 4.03 9 9z"/>
+                    </svg>
+                    <span>${change}</span>
+                `;
+                changesContainer.appendChild(item);
+            });
+            
+            // Display compatibility notes
+            const compatibilityContainer = document.getElementById('compatibility-content');
+            compatibilityContainer.innerHTML = '';
+            translation.compatibility_notes.forEach(note => {
+                const item = document.createElement('div');
+                item.className = 'change-item';
+                item.innerHTML = `
+                    <svg class="change-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M12 16v-4M12 8h.01"/>
+                    </svg>
+                    <span>${note}</span>
+                `;
+                compatibilityContainer.appendChild(item);
+            });
+            
+            // Display potential issues
+            const issuesContainer = document.getElementById('issues-content');
+            issuesContainer.innerHTML = '';
+            translation.potential_issues.forEach(issue => {
+                const item = document.createElement('div');
+                item.className = 'change-item';
+                item.innerHTML = `
+                    <svg class="change-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 9v4M12 17h.01M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9 9 4.03 9 9z"/>
+                    </svg>
+                    <span>${issue}</span>
+                `;
+                issuesContainer.appendChild(item);
+            });
+        }
+        
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+        }
+        
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+        
+        function showError(message) {
+            const errorEl = document.getElementById('error-message');
+            errorEl.textContent = message;
+            errorEl.style.display = 'block';
+        }
+        
+        function hideResults() {
+            document.getElementById('analysis-section').style.display = 'none';
+            document.getElementById('error-message').style.display = 'none';
+        }
+        
+        function showResults() {
+            document.getElementById('analysis-section').style.display = 'block';
+        }
+    </script>
+</body>
+</html>

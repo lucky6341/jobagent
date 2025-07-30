@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML Performance Debugger - AI Machine Learning Debugging Tool</title>
+    <meta name="description" content="Debug and optimize your machine learning models with AI-powered performance analysis.">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Custom Styles -->
+    <style>
+        {% include 'tools/styles.css' %}
+        
+        /* Debugger Specific Styles */
+        .debugger-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+            min-height: 100vh;
+            padding-top: 120px;
+        }
+        
+        .metrics-input {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+        
+        .diagnosis-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .severity-high { border-left: 4px solid #ef4444; }
+        .severity-medium { border-left: 4px solid #f59e0b; }
+        .severity-low { border-left: 4px solid #10b981; }
+        
+        .recommendation-item {
+            background: var(--bg-tertiary);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .priority-high { border-left: 3px solid #ef4444; }
+        .priority-medium { border-left: 3px solid #f59e0b; }
+        .priority-low { border-left: 3px solid #6b7280; }
+    </style>
+</head>
+<body>
+    <!-- Particle Canvas Background -->
+    <canvas id="particle-canvas"></canvas>
+    
+    <!-- Page Overlay -->
+    <div id="page-overlay"></div>
+    
+    <!-- Back Button -->
+    <a href="/" class="back-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+        </svg>
+    </a>
+    
+    <!-- Main Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <h1>ML Performance Debugger</h1>
+                <span class="brand-subtitle">AI-Powered Model Optimization</span>
+            </div>
+            <div class="nav-menu">
+                <a href="/" class="nav-link">Home</a>
+                <a href="#tools" class="nav-link">Tools</a>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="debugger-container">
+        <div class="suggester-header">
+            <h1 class="suggester-title">ML Performance Debugger</h1>
+            <p class="suggester-subtitle">
+                Input your model metrics and get AI-powered debugging recommendations to improve performance
+            </p>
+        </div>
+        
+        <!-- Metrics Input -->
+        <div class="metrics-input">
+            <div class="input-group">
+                <label>Problem Type</label>
+                <div class="domain-selector">
+                    <div class="domain-option selected" data-type="classification">Classification</div>
+                    <div class="domain-option" data-type="regression">Regression</div>
+                </div>
+            </div>
+            
+            <div class="input-group">
+                <label>Model Type</label>
+                <div class="domain-selector">
+                    <div class="domain-option selected" data-model="tree">Tree-based</div>
+                    <div class="domain-option" data-model="linear">Linear</div>
+                    <div class="domain-option" data-model="neural">Neural Network</div>
+                    <div class="domain-option" data-model="ensemble">Ensemble</div>
+                </div>
+            </div>
+            
+            <div class="metric-grid" id="metric-inputs">
+                <!-- Metrics will be populated based on problem type -->
+            </div>
+            
+            <button class="generate-btn" onclick="debugModel()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                </svg>
+                Debug My Model
+            </button>
+        </div>
+        
+        <!-- Loading -->
+        <div class="loading" id="loading">
+            <div class="loading-spinner"></div>
+            <p>Analyzing model performance...</p>
+        </div>
+        
+        <!-- Error Message -->
+        <div class="error-message" id="error-message"></div>
+        
+        <!-- Results -->
+        <div class="results-section" id="results-section">
+            <div class="diagnosis-card" id="diagnosis">
+                <h3 class="category-title">Performance Diagnosis</h3>
+                <div id="diagnosis-content"></div>
+            </div>
+            
+            <div class="diagnosis-card">
+                <h3 class="category-title">Recommendations</h3>
+                <div id="recommendations-content"></div>
+            </div>
+            
+            <div class="diagnosis-card">
+                <h3 class="category-title">Code Suggestions</h3>
+                <div id="code-suggestions-content"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        {% include 'tools/scripts.js' %}
+        
+        let selectedProblemType = 'classification';
+        let selectedModelType = 'tree';
+        
+        // Problem type selection
+        document.querySelectorAll('[data-type]').forEach(option => {
+            option.addEventListener('click', () => {
+                document.querySelectorAll('[data-type]').forEach(opt => opt.classList.remove('selected'));
+                option.classList.add('selected');
+                selectedProblemType = option.dataset.type;
+                updateMetricInputs();
+            });
+        });
+        
+        // Model type selection
+        document.querySelectorAll('[data-model]').forEach(option => {
+            option.addEventListener('click', () => {
+                document.querySelectorAll('[data-model]').forEach(opt => opt.classList.remove('selected'));
+                option.classList.add('selected');
+                selectedModelType = option.dataset.model;
+            });
+        });
+        
+        function updateMetricInputs() {
+            const container = document.getElementById('metric-inputs');
+            container.innerHTML = '';
+            
+            if (selectedProblemType === 'classification') {
+                container.innerHTML = `
+                    <div class="input-group">
+                        <label for="accuracy">Accuracy</label>
+                        <input type="number" id="accuracy" class="input-field" step="0.01" min="0" max="1" placeholder="0.85">
+                    </div>
+                    <div class="input-group">
+                        <label for="precision">Precision</label>
+                        <input type="number" id="precision" class="input-field" step="0.01" min="0" max="1" placeholder="0.80">
+                    </div>
+                    <div class="input-group">
+                        <label for="recall">Recall</label>
+                        <input type="number" id="recall" class="input-field" step="0.01" min="0" max="1" placeholder="0.75">
+                    </div>
+                    <div class="input-group">
+                        <label for="f1_score">F1 Score</label>
+                        <input type="number" id="f1_score" class="input-field" step="0.01" min="0" max="1" placeholder="0.77">
+                    </div>
+                `;
+            } else {
+                container.innerHTML = `
+                    <div class="input-group">
+                        <label for="r2_score">R² Score</label>
+                        <input type="number" id="r2_score" class="input-field" step="0.01" min="0" max="1" placeholder="0.75">
+                    </div>
+                    <div class="input-group">
+                        <label for="rmse">RMSE</label>
+                        <input type="number" id="rmse" class="input-field" step="0.01" min="0" placeholder="2.5">
+                    </div>
+                    <div class="input-group">
+                        <label for="mae">MAE</label>
+                        <input type="number" id="mae" class="input-field" step="0.01" min="0" placeholder="1.8">
+                    </div>
+                    <div class="input-group">
+                        <label for="mape">MAPE (%)</label>
+                        <input type="number" id="mape" class="input-field" step="0.1" min="0" placeholder="15.2">
+                    </div>
+                `;
+            }
+        }
+        
+        function debugModel() {
+            const metrics = {};
+            
+            // Collect metrics based on problem type
+            document.querySelectorAll('#metric-inputs input').forEach(input => {
+                if (input.value) {
+                    metrics[input.id] = parseFloat(input.value);
+                }
+            });
+            
+            if (Object.keys(metrics).length === 0) {
+                showError('Please enter at least one metric value');
+                return;
+            }
+            
+            hideResults();
+            showLoading();
+            
+            fetch('/ml-debugger/debug/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    metrics: metrics,
+                    model_type: selectedModelType,
+                    problem_type: selectedProblemType
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    displayDebugResults(data.debug_results);
+                    showResults();
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                showError('Debugging failed: ' + error.message);
+            });
+        }
+        
+        function displayDebugResults(results) {
+            displayDiagnosis(results.diagnosis);
+            displayRecommendations(results.recommendations);
+            displayCodeSuggestions(results.code_suggestions);
+        }
+        
+        function displayDiagnosis(diagnosis) {
+            const container = document.getElementById('diagnosis-content');
+            const diagnosisCard = document.getElementById('diagnosis');
+            
+            diagnosisCard.className = `diagnosis-card severity-${diagnosis.severity}`;
+            
+            container.innerHTML = `
+                <div style="margin-bottom: 1rem;">
+                    <strong>Severity:</strong> <span style="color: var(--${diagnosis.severity === 'high' ? 'error' : diagnosis.severity === 'medium' ? 'warning' : 'success'})">${diagnosis.severity.toUpperCase()}</span>
+                    <br>
+                    <strong>Confidence:</strong> ${diagnosis.confidence.toUpperCase()}
+                </div>
+                <div>
+                    <strong>Primary Issues:</strong>
+                    <ul style="margin-top: 0.5rem;">
+                        ${diagnosis.primary_issues.map(issue => `<li style="margin-bottom: 0.5rem;">${issue}</li>`).join('')}
+                    </ul>
+                </div>
+            `;
+        }
+        
+        function displayRecommendations(recommendations) {
+            const container = document.getElementById('recommendations-content');
+            container.innerHTML = '';
+            
+            recommendations.forEach(rec => {
+                const item = document.createElement('div');
+                item.className = `recommendation-item priority-${rec.priority}`;
+                item.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                        <strong>${rec.action}</strong>
+                        <span class="importance-badge importance-${rec.priority}">${rec.priority.toUpperCase()}</span>
+                    </div>
+                    <div style="color: var(--text-secondary); margin-bottom: 0.5rem;">
+                        <strong>Category:</strong> ${rec.category.toUpperCase()}
+                    </div>
+                    <div style="color: var(--text-secondary);">
+                        ${rec.rationale}
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+        
+        function displayCodeSuggestions(suggestions) {
+            const container = document.getElementById('code-suggestions-content');
+            container.innerHTML = '';
+            
+            suggestions.forEach(suggestion => {
+                const item = document.createElement('div');
+                item.className = 'feature-card';
+                item.innerHTML = `
+                    <div class="feature-name">${suggestion.title}</div>
+                    <div class="feature-description">${suggestion.description}</div>
+                    <div class="feature-code">${suggestion.code}</div>
+                    <button class="copy-btn" onclick="copyCode(this, '${suggestion.code.replace(/'/g, "\\'")}')">
+                        Copy Code
+                    </button>
+                `;
+                container.appendChild(item);
+            });
+        }
+        
+        function copyCode(button, code) {
+            const decodedCode = code.replace(/\\'/g, "'");
+            navigator.clipboard.writeText(decodedCode).then(() => {
+                const originalText = button.textContent;
+                button.textContent = 'Copied!';
+                button.style.background = 'var(--secondary)';
+                button.style.color = 'white';
+                
+                setTimeout(() => {
+                    button.textContent = originalText;
+                    button.style.background = 'transparent';
+                    button.style.color = 'var(--primary)';
+                }, 2000);
+            });
+        }
+        
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+        }
+        
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+        
+        function showError(message) {
+            const errorEl = document.getElementById('error-message');
+            errorEl.textContent = message;
+            errorEl.style.display = 'block';
+        }
+        
+        function hideResults() {
+            document.getElementById('results-section').style.display = 'none';
+            document.getElementById('error-message').style.display = 'none';
+        }
+        
+        function showResults() {
+            document.getElementById('results-section').style.display = 'block';
+        }
+        
+        // Initialize with classification metrics
+        updateMetricInputs();
+    </script>
+</body>
+</html>

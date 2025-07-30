@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feature Suggester - AI Feature Engineering Tool</title>
+    <meta name="description" content="Get AI-powered feature engineering suggestions for your machine learning projects.">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Custom Styles -->
+    <style>
+        {% include 'tools/styles.css' %}
+        
+        /* Feature Suggester Specific Styles */
+        .suggester-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+            min-height: 100vh;
+            padding-top: 120px;
+        }
+        
+        .suggester-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+        
+        .suggester-title {
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-weight: 700;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .suggester-subtitle {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+        }
+        
+        .input-section {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .input-group label {
+            display: block;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+        
+        .input-field {
+            width: 100%;
+            padding: 1rem;
+            background: var(--bg-secondary);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius);
+            color: var(--text-primary);
+            font-size: 1rem;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+        }
+        
+        .domain-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+        
+        .domain-option {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius);
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .domain-option:hover {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .domain-option.selected {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        .generate-btn {
+            background: linear-gradient(135deg, var(--secondary), var(--secondary-dark));
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: var(--border-radius);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            font-size: 1.1rem;
+        }
+        
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--secondary-glow);
+        }
+        
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .results-section {
+            display: none;
+        }
+        
+        .feature-category {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .category-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .category-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+        
+        .category-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin: 0;
+        }
+        
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+        }
+        
+        .feature-card {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .feature-name {
+            font-weight: 600;
+            color: var(--secondary);
+            margin-bottom: 0.5rem;
+        }
+        
+        .feature-description {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+        
+        .feature-code {
+            background: var(--bg-primary);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius);
+            padding: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--text-primary);
+            white-space: pre-wrap;
+            overflow-x: auto;
+            margin-bottom: 1rem;
+        }
+        
+        .importance-badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .importance-high {
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+        }
+        
+        .importance-medium {
+            background: rgba(251, 191, 36, 0.2);
+            color: #fbbf24;
+        }
+        
+        .importance-low {
+            background: rgba(156, 163, 175, 0.2);
+            color: #9ca3af;
+        }
+        
+        .copy-btn {
+            background: transparent;
+            color: var(--primary);
+            border: 1px solid var(--primary);
+            padding: 0.5rem 1rem;
+            border-radius: var(--border-radius);
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .copy-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .insights-section {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .insights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+        
+        .insight-card {
+            background: var(--bg-tertiary);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+        }
+        
+        .insight-title {
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+        
+        .insight-list {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .insight-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+        
+        .insight-icon {
+            color: var(--secondary);
+            margin-top: 0.1rem;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+        
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--glass-border);
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error-message {
+            display: none;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #ef4444;
+            padding: 1rem;
+            border-radius: var(--border-radius);
+            margin: 1rem 0;
+        }
+        
+        .back-btn {
+            position: fixed;
+            top: 100px;
+            left: 2rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            color: var(--text-primary);
+            padding: 0.75rem;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .back-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+        
+        @media (max-width: 768px) {
+            .suggester-container {
+                padding: 1rem;
+                padding-top: 100px;
+            }
+            
+            .domain-selector {
+                grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            }
+            
+            .feature-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .insights-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .back-btn {
+                left: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Particle Canvas Background -->
+    <canvas id="particle-canvas"></canvas>
+    
+    <!-- Page Overlay -->
+    <div id="page-overlay"></div>
+    
+    <!-- Back Button -->
+    <a href="/" class="back-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+        </svg>
+    </a>
+    
+    <!-- Main Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <h1>Feature Suggester</h1>
+                <span class="brand-subtitle">AI-Powered Feature Engineering</span>
+            </div>
+            <div class="nav-menu">
+                <a href="/" class="nav-link">Home</a>
+                <a href="#tools" class="nav-link">Tools</a>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="suggester-container">
+        <!-- Header -->
+        <div class="suggester-header">
+            <h1 class="suggester-title">Feature Suggester</h1>
+            <p class="suggester-subtitle">
+                Describe your dataset and get AI-powered feature engineering recommendations with ready-to-use code
+            </p>
+        </div>
+        
+        <!-- Input Section -->
+        <div class="input-section">
+            <div class="input-group">
+                <label for="columns-input">Dataset Columns (comma-separated)</label>
+                <input type="text" id="columns-input" class="input-field" 
+                       placeholder="e.g., age, salary, department, experience, education_level">
+            </div>
+            
+            <div class="input-group">
+                <label for="target-input">Target Variable (optional)</label>
+                <input type="text" id="target-input" class="input-field" 
+                       placeholder="e.g., salary, churn, sales_amount">
+            </div>
+            
+            <div class="input-group">
+                <label>Domain/Industry</label>
+                <div class="domain-selector">
+                    <div class="domain-option selected" data-domain="general">General</div>
+                    <div class="domain-option" data-domain="finance">Finance</div>
+                    <div class="domain-option" data-domain="marketing">Marketing</div>
+                    <div class="domain-option" data-domain="healthcare">Healthcare</div>
+                    <div class="domain-option" data-domain="retail">Retail</div>
+                    <div class="domain-option" data-domain="technology">Technology</div>
+                </div>
+            </div>
+            
+            <div class="input-group">
+                <label for="data-types-input">Data Types (optional - JSON format)</label>
+                <textarea id="data-types-input" class="input-field" rows="3" 
+                          placeholder='{"age": "int64", "salary": "float64", "department": "object"}'></textarea>
+            </div>
+            
+            <button class="generate-btn" id="generate-btn" onclick="generateFeatures()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+                </svg>
+                Generate Feature Suggestions
+            </button>
+        </div>
+        
+        <!-- Loading -->
+        <div class="loading" id="loading">
+            <div class="loading-spinner"></div>
+            <p>Generating AI-powered feature suggestions...</p>
+        </div>
+        
+        <!-- Error Message -->
+        <div class="error-message" id="error-message"></div>
+        
+        <!-- Results Section -->
+        <div class="results-section" id="results-section">
+            <!-- Mathematical Features -->
+            <div class="feature-category" id="mathematical-category">
+                <div class="category-header">
+                    <div class="category-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                    </div>
+                    <h3 class="category-title">Mathematical Features</h3>
+                </div>
+                <div class="feature-grid" id="mathematical-features">
+                    <!-- Mathematical features will be populated here -->
+                </div>
+            </div>
+            
+            <!-- Temporal Features -->
+            <div class="feature-category" id="temporal-category">
+                <div class="category-header">
+                    <div class="category-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <polyline points="12,6 12,12 16,14"/>
+                        </svg>
+                    </div>
+                    <h3 class="category-title">Temporal Features</h3>
+                </div>
+                <div class="feature-grid" id="temporal-features">
+                    <!-- Temporal features will be populated here -->
+                </div>
+            </div>
+            
+            <!-- Categorical Features -->
+            <div class="feature-category" id="categorical-category">
+                <div class="category-header">
+                    <div class="category-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 3h18v18H3zM9 9h6v6H9z"/>
+                        </svg>
+                    </div>
+                    <h3 class="category-title">Categorical Features</h3>
+                </div>
+                <div class="feature-grid" id="categorical-features">
+                    <!-- Categorical features will be populated here -->
+                </div>
+            </div>
+            
+            <!-- Domain-Specific Features -->
+            <div class="feature-category" id="domain-category">
+                <div class="category-header">
+                    <div class="category-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                        </svg>
+                    </div>
+                    <h3 class="category-title">Domain-Specific Features</h3>
+                </div>
+                <div class="feature-grid" id="domain-features">
+                    <!-- Domain-specific features will be populated here -->
+                </div>
+            </div>
+            
+            <!-- Insights Section -->
+            <div class="insights-section">
+                <h3 class="category-title" style="margin-bottom: 2rem;">AI Insights & Recommendations</h3>
+                <div class="insights-grid">
+                    <div class="insight-card">
+                        <div class="insight-title">Feature Selection Tips</div>
+                        <ul class="insight-list" id="selection-tips">
+                            <!-- Tips will be populated here -->
+                        </ul>
+                    </div>
+                    <div class="insight-card">
+                        <div class="insight-title">Domain Insights</div>
+                        <ul class="insight-list" id="domain-insights">
+                            <!-- Insights will be populated here -->
+                        </ul>
+                    </div>
+                    <div class="insight-card">
+                        <div class="insight-title">Performance Impact</div>
+                        <div id="performance-impact" style="color: var(--secondary); font-weight: 600; margin-top: 1rem;">
+                            <!-- Performance impact will be populated here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Scripts -->
+    <script>
+        {% include 'tools/scripts.js' %}
+        
+        // Feature Suggester specific JavaScript
+        let selectedDomain = 'general';
+        
+        // DOM elements
+        const generateBtn = document.getElementById('generate-btn');
+        const loadingSection = document.getElementById('loading');
+        const errorMessage = document.getElementById('error-message');
+        const resultsSection = document.getElementById('results-section');
+        
+        // Domain selection
+        document.querySelectorAll('.domain-option').forEach(option => {
+            option.addEventListener('click', () => {
+                document.querySelectorAll('.domain-option').forEach(opt => opt.classList.remove('selected'));
+                option.classList.add('selected');
+                selectedDomain = option.dataset.domain;
+            });
+        });
+        
+        function generateFeatures() {
+            const columns = document.getElementById('columns-input').value.trim();
+            const targetVariable = document.getElementById('target-input').value.trim();
+            const dataTypesText = document.getElementById('data-types-input').value.trim();
+            
+            if (!columns) {
+                showError('Please enter your dataset columns');
+                return;
+            }
+            
+            // Hide previous results and show loading
+            hideResults();
+            showLoading();
+            
+            // Parse data types
+            let dataTypes = {};
+            if (dataTypesText) {
+                try {
+                    dataTypes = JSON.parse(dataTypesText);
+                } catch (e) {
+                    console.warn('Invalid JSON in data types, using defaults');
+                }
+            }
+            
+            // Prepare dataset info
+            const columnList = columns.split(',').map(col => col.trim());
+            const datasetInfo = {
+                columns: columnList,
+                data_types: dataTypes,
+                sample_data: {}
+            };
+            
+            // Make API request
+            fetch('/feature-suggester/generate/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    dataset_info: datasetInfo,
+                    domain: selectedDomain,
+                    target_variable: targetVariable
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    displayFeatureSuggestions(data.suggestions);
+                    showResults();
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                showError('Feature generation failed: ' + error.message);
+            });
+        }
+        
+        function displayFeatureSuggestions(suggestions) {
+            const categories = suggestions.feature_categories;
+            
+            // Display mathematical features
+            displayFeatureCategory('mathematical-features', categories.mathematical);
+            
+            // Display temporal features
+            displayFeatureCategory('temporal-features', categories.temporal);
+            
+            // Display categorical features
+            displayFeatureCategory('categorical-features', categories.categorical);
+            
+            // Display domain-specific features
+            displayFeatureCategory('domain-features', categories.domain_specific);
+            
+            // Display insights
+            displayInsights(suggestions);
+        }
+        
+        function displayFeatureCategory(containerId, features) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            if (!features || features.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-muted); text-align: center; padding: 2rem;">No features suggested for this category</p>';
+                return;
+            }
+            
+            features.forEach(feature => {
+                const featureCard = document.createElement('div');
+                featureCard.className = 'feature-card';
+                featureCard.innerHTML = `
+                    <div class="feature-name">${feature.name}</div>
+                    <div class="feature-description">${feature.formula}</div>
+                    <div class="feature-code">${feature.code}</div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span class="importance-badge importance-${feature.importance}">
+                            ${feature.importance.toUpperCase()} IMPACT
+                        </span>
+                        <button class="copy-btn" onclick="copyFeatureCode(this, '${feature.code.replace(/'/g, "\\'")}')">
+                            Copy Code
+                        </button>
+                    </div>
+                `;
+                container.appendChild(featureCard);
+            });
+        }
+        
+        function displayInsights(suggestions) {
+            // Feature selection tips
+            const tipsContainer = document.getElementById('selection-tips');
+            tipsContainer.innerHTML = '';
+            suggestions.feature_selection_tips.forEach(tip => {
+                const li = document.createElement('li');
+                li.className = 'insight-item';
+                li.innerHTML = `
+                    <svg class="insight-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 12l2 2 4-4M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9 9 4.03 9 9z"/>
+                    </svg>
+                    <span>${tip}</span>
+                `;
+                tipsContainer.appendChild(li);
+            });
+            
+            // Domain insights
+            const insightsContainer = document.getElementById('domain-insights');
+            insightsContainer.innerHTML = '';
+            suggestions.domain_insights.forEach(insight => {
+                const li = document.createElement('li');
+                li.className = 'insight-item';
+                li.innerHTML = `
+                    <svg class="insight-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                    </svg>
+                    <span>${insight}</span>
+                `;
+                insightsContainer.appendChild(li);
+            });
+            
+            // Performance impact
+            document.getElementById('performance-impact').textContent = suggestions.performance_impact;
+        }
+        
+        function copyFeatureCode(button, code) {
+            // Decode the code (handle escaped quotes)
+            const decodedCode = code.replace(/\\'/g, "'");
+            
+            navigator.clipboard.writeText(decodedCode).then(() => {
+                const originalText = button.textContent;
+                button.textContent = 'Copied!';
+                button.style.background = 'var(--secondary)';
+                button.style.color = 'white';
+                
+                setTimeout(() => {
+                    button.textContent = originalText;
+                    button.style.background = 'transparent';
+                    button.style.color = 'var(--primary)';
+                }, 2000);
+            });
+        }
+        
+        function showLoading() {
+            loadingSection.style.display = 'block';
+            generateBtn.disabled = true;
+        }
+        
+        function hideLoading() {
+            loadingSection.style.display = 'none';
+            generateBtn.disabled = false;
+        }
+        
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+        }
+        
+        function hideResults() {
+            resultsSection.style.display = 'none';
+            errorMessage.style.display = 'none';
+        }
+        
+        function showResults() {
+            resultsSection.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

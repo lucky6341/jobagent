@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Business Metrics Designer - AI KPI and Dashboard Tool</title>
+    <meta name="description" content="Design custom business metrics and KPIs with AI-powered SQL query generation.">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Custom Styles -->
+    <style>
+        {% include 'tools/styles.css' %}
+        
+        /* Metrics Designer Specific Styles */
+        .designer-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+            min-height: 100vh;
+            padding-top: 120px;
+        }
+        
+        .metrics-input {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .goal-textarea {
+            width: 100%;
+            height: 120px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius);
+            padding: 1rem;
+            color: var(--text-primary);
+            font-size: 1rem;
+            resize: vertical;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .metric-category {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+        }
+        
+        .metric-item {
+            background: var(--bg-tertiary);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .metric-name {
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+        
+        .metric-formula {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+        
+        .metric-sql {
+            background: var(--bg-primary);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius);
+            padding: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--text-primary);
+            white-space: pre-wrap;
+            overflow-x: auto;
+            margin-bottom: 1rem;
+        }
+        
+        .metric-importance {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .dashboard-section {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+        }
+        
+        .chart-suggestion {
+            background: var(--bg-tertiary);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        
+        .chart-suggestion:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .chart-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            color: white;
+        }
+        
+        .chart-type {
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+        
+        .chart-description {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .data-input-section {
+            background: var(--bg-tertiary);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            margin-top: 1rem;
+        }
+        
+        .table-input {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        @media (max-width: 768px) {
+            .designer-container {
+                padding: 1rem;
+                padding-top: 100px;
+            }
+            
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .table-input {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Particle Canvas Background -->
+    <canvas id="particle-canvas"></canvas>
+    
+    <!-- Page Overlay -->
+    <div id="page-overlay"></div>
+    
+    <!-- Back Button -->
+    <a href="/" class="back-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+        </svg>
+    </a>
+    
+    <!-- Main Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <h1>Business Metrics Designer</h1>
+                <span class="brand-subtitle">AI-Powered KPI & Dashboard Creation</span>
+            </div>
+            <div class="nav-menu">
+                <a href="/" class="nav-link">Home</a>
+                <a href="#tools" class="nav-link">Tools</a>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="designer-container">
+        <div class="suggester-header">
+            <h1 class="suggester-title">Business Metrics Designer</h1>
+            <p class="suggester-subtitle">
+                Define your business goals and get AI-generated KPIs with ready-to-use SQL queries
+            </p>
+        </div>
+        
+        <!-- Input Section -->
+        <div class="metrics-input">
+            <div class="input-group">
+                <label for="business-goal">Business Goal / Objective</label>
+                <textarea id="business-goal" class="goal-textarea" 
+                          placeholder="Describe your business goal or what you want to measure...
+Examples:
+- Increase customer retention and reduce churn
+- Optimize marketing campaign performance and ROI
+- Improve sales team efficiency and revenue growth
+- Track user engagement on our mobile app"></textarea>
+            </div>
+            
+            <div class="input-group">
+                <label>Business Domain</label>
+                <div class="domain-selector">
+                    <div class="domain-option selected" data-domain="general">General</div>
+                    <div class="domain-option" data-domain="ecommerce">E-commerce</div>
+                    <div class="domain-option" data-domain="saas">SaaS</div>
+                    <div class="domain-option" data-domain="marketing">Marketing</div>
+                    <div class="domain-option" data-domain="finance">Finance</div>
+                    <div class="domain-option" data-domain="retail">Retail</div>
+                </div>
+            </div>
+            
+            <div class="data-input-section">
+                <label>Available Data (Optional)</label>
+                <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">
+                    Help the AI understand your data structure for better metric suggestions
+                </p>
+                <div class="table-input">
+                    <div class="input-group">
+                        <label for="tables">Table Names (comma-separated)</label>
+                        <input type="text" id="tables" class="input-field" 
+                               placeholder="users, orders, products, campaigns">
+                    </div>
+                    <div class="input-group">
+                        <label for="key-columns">Key Columns (comma-separated)</label>
+                        <input type="text" id="key-columns" class="input-field" 
+                               placeholder="user_id, order_date, revenue, clicks">
+                    </div>
+                </div>
+            </div>
+            
+            <button class="generate-btn" onclick="designMetrics()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 19c-5 0-8-4-8-9s3-9 8-9 8 4 8 9-3 9-8 9z"/>
+                    <path d="M21 3l-9 9 2.5 2.5L21 3z"/>
+                </svg>
+                Design My Metrics
+            </button>
+        </div>
+        
+        <!-- Loading -->
+        <div class="loading" id="loading">
+            <div class="loading-spinner"></div>
+            <p>Designing business metrics...</p>
+        </div>
+        
+        <!-- Error Message -->
+        <div class="error-message" id="error-message"></div>
+        
+        <!-- Results Section -->
+        <div class="results-section" id="results-section">
+            <!-- Primary Metrics -->
+            <div class="metrics-grid">
+                <div class="metric-category">
+                    <div class="category-header">
+                        <div class="category-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                            </svg>
+                        </div>
+                        <h3 class="category-title">Primary KPIs</h3>
+                    </div>
+                    <div id="primary-metrics">
+                        <!-- Primary metrics will be populated here -->
+                    </div>
+                </div>
+                
+                <div class="metric-category">
+                    <div class="category-header">
+                        <div class="category-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+                                <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+                            </svg>
+                        </div>
+                        <h3 class="category-title">Supporting Metrics</h3>
+                    </div>
+                    <div id="secondary-metrics">
+                        <!-- Secondary metrics will be populated here -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Dashboard Suggestions -->
+            <div class="dashboard-section">
+                <h3 class="category-title" style="margin-bottom: 2rem;">Dashboard Suggestions</h3>
+                <div class="dashboard-grid" id="dashboard-suggestions">
+                    <!-- Dashboard suggestions will be populated here -->
+                </div>
+            </div>
+            
+            <!-- Business Insights -->
+            <div class="insights-section">
+                <h3 class="category-title" style="margin-bottom: 2rem;">Business Insights</h3>
+                <div class="insights-grid">
+                    <div class="insight-card">
+                        <div class="insight-title">AI Recommendations</div>
+                        <ul class="insight-list" id="business-insights">
+                            <!-- Business insights will be populated here -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        {% include 'tools/scripts.js' %}
+        
+        let selectedDomain = 'general';
+        
+        // Domain selection
+        document.querySelectorAll('.domain-option').forEach(option => {
+            option.addEventListener('click', () => {
+                document.querySelectorAll('.domain-option').forEach(opt => opt.classList.remove('selected'));
+                option.classList.add('selected');
+                selectedDomain = option.dataset.domain;
+            });
+        });
+        
+        function designMetrics() {
+            const businessGoal = document.getElementById('business-goal').value.trim();
+            const tables = document.getElementById('tables').value.trim();
+            const keyColumns = document.getElementById('key-columns').value.trim();
+            
+            if (!businessGoal) {
+                showError('Please describe your business goal');
+                return;
+            }
+            
+            hideResults();
+            showLoading();
+            
+            // Prepare available data
+            const availableData = {
+                tables: tables ? tables.split(',').map(t => t.trim()) : [],
+                columns: keyColumns ? keyColumns.split(',').map(c => c.trim()) : []
+            };
+            
+            fetch('/metrics-designer/design/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    business_goal: businessGoal,
+                    domain: selectedDomain,
+                    available_data: availableData
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    displayMetrics(data.metrics);
+                    showResults();
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                showError('Metrics design failed: ' + error.message);
+            });
+        }
+        
+        function displayMetrics(metrics) {
+            displayMetricCategory('primary-metrics', metrics.primary_metrics);
+            displayMetricCategory('secondary-metrics', metrics.secondary_metrics);
+            displayDashboardSuggestions(metrics.dashboard_suggestions);
+            displayBusinessInsights(metrics.business_insights);
+        }
+        
+        function displayMetricCategory(containerId, metricsArray) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            if (!metricsArray || metricsArray.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-muted); text-align: center; padding: 2rem;">No metrics generated for this category</p>';
+                return;
+            }
+            
+            metricsArray.forEach(metric => {
+                const metricItem = document.createElement('div');
+                metricItem.className = 'metric-item';
+                metricItem.innerHTML = `
+                    <div class="metric-name">${metric.name}</div>
+                    <div class="metric-formula">${metric.formula}</div>
+                    <div class="metric-sql">${metric.sql}</div>
+                    <div class="metric-importance">
+                        <span class="importance-badge importance-${metric.importance}">
+                            ${metric.importance.toUpperCase()} PRIORITY
+                        </span>
+                        <button class="copy-btn" onclick="copySQL(this, '${metric.sql.replace(/'/g, "\\'")}')">
+                            Copy SQL
+                        </button>
+                    </div>
+                `;
+                container.appendChild(metricItem);
+            });
+        }
+        
+        function displayDashboardSuggestions(suggestions) {
+            const container = document.getElementById('dashboard-suggestions');
+            container.innerHTML = '';
+            
+            if (!suggestions || suggestions.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-muted); text-align: center; padding: 2rem;">No dashboard suggestions available</p>';
+                return;
+            }
+            
+            suggestions.forEach(suggestion => {
+                const suggestionCard = document.createElement('div');
+                suggestionCard.className = 'chart-suggestion';
+                
+                let iconSvg = '';
+                switch(suggestion.chart_type) {
+                    case 'line':
+                        iconSvg = '<path d="M3 12l2-2 4 4 6-6 4 4v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6z"/>';
+                        break;
+                    case 'bar':
+                        iconSvg = '<path d="M3 3v18h18M7 16V8M12 16V6M17 16v-4"/>';
+                        break;
+                    case 'pie':
+                        iconSvg = '<circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 7.07 2.93L12 12V2z"/>';
+                        break;
+                    default:
+                        iconSvg = '<path d="M3 3v18h18M7 16V8M12 16V6M17 16v-4"/>';
+                }
+                
+                suggestionCard.innerHTML = `
+                    <div class="chart-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            ${iconSvg}
+                        </svg>
+                    </div>
+                    <div class="chart-type">${suggestion.chart_type.toUpperCase()} Chart</div>
+                    <div class="chart-description">${suggestion.description}</div>
+                    <div style="margin-top: 1rem; font-weight: 600; color: var(--primary);">${suggestion.metric}</div>
+                `;
+                container.appendChild(suggestionCard);
+            });
+        }
+        
+        function displayBusinessInsights(insights) {
+            const container = document.getElementById('business-insights');
+            container.innerHTML = '';
+            
+            insights.forEach(insight => {
+                const li = document.createElement('li');
+                li.className = 'insight-item';
+                li.innerHTML = `
+                    <svg class="insight-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 11H7a2 2 0 00-2 2v7a2 2 0 002 2h10a2 2 0 002-2v-7a2 2 0 00-2-2h-2M9 11V9a2 2 0 112 2v2M9 11h6"/>
+                    </svg>
+                    <span>${insight}</span>
+                `;
+                container.appendChild(li);
+            });
+        }
+        
+        function copySQL(button, sql) {
+            const decodedSQL = sql.replace(/\\'/g, "'");
+            navigator.clipboard.writeText(decodedSQL).then(() => {
+                const originalText = button.textContent;
+                button.textContent = 'Copied!';
+                button.style.background = 'var(--secondary)';
+                button.style.color = 'white';
+                
+                setTimeout(() => {
+                    button.textContent = originalText;
+                    button.style.background = 'transparent';
+                    button.style.color = 'var(--primary)';
+                }, 2000);
+            });
+        }
+        
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+        }
+        
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+        
+        function showError(message) {
+            const errorEl = document.getElementById('error-message');
+            errorEl.textContent = message;
+            errorEl.style.display = 'block';
+        }
+        
+        function hideResults() {
+            document.getElementById('results-section').style.display = 'none';
+            document.getElementById('error-message').style.display = 'none';
+        }
+        
+        function showResults() {
+            document.getElementById('results-section').style.display = 'block';
+        }
+    </script>
+</body>
+</html>

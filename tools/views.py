@@ -187,3 +187,117 @@ def download_cleaning_script(request, job_id):
         return JsonResponse({'error': 'Job not found'}, status=404)
     except Exception as e:
         return JsonResponse({'error': f'Download failed: {str(e)}'}, status=500)
+
+def feature_suggester_home(request):
+    """Feature Suggester tool page"""
+    return render(request, 'tools/feature_suggester.html')
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def generate_features(request):
+    """Generate feature engineering suggestions"""
+    try:
+        data = json.loads(request.body)
+        dataset_info = data.get('dataset_info', {})
+        domain = data.get('domain', 'general')
+        target_variable = data.get('target_variable', '')
+        
+        # Get AI recommendations for feature engineering
+        ai_client = DeepSeekClient()
+        feature_suggestions = ai_client.generate_feature_suggestions(dataset_info, domain, target_variable)
+        
+        return JsonResponse({
+            'suggestions': feature_suggestions,
+            'domain': domain,
+            'target_variable': target_variable
+        })
+        
+    except Exception as e:
+        return JsonResponse({'error': f'Feature generation failed: {str(e)}'}, status=500)
+
+def ml_debugger_home(request):
+    """ML Performance Debugger tool page"""
+    return render(request, 'tools/ml_debugger.html')
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def debug_ml_model(request):
+    """Debug ML model performance"""
+    try:
+        data = json.loads(request.body)
+        metrics = data.get('metrics', {})
+        model_type = data.get('model_type', 'general')
+        problem_type = data.get('problem_type', 'classification')
+        
+        # Get AI debugging recommendations
+        ai_client = DeepSeekClient()
+        debug_results = ai_client.debug_ml_performance(metrics, model_type, problem_type)
+        
+        return JsonResponse({
+            'debug_results': debug_results,
+            'model_type': model_type,
+            'problem_type': problem_type
+        })
+        
+    except Exception as e:
+        return JsonResponse({'error': f'ML debugging failed: {str(e)}'}, status=500)
+
+def sql_translator_home(request):
+    """SQL Translator tool page"""
+    return render(request, 'tools/sql_translator.html')
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def translate_sql_query(request):
+    """Translate SQL between database dialects"""
+    try:
+        data = json.loads(request.body)
+        query = data.get('query', '')
+        source_dialect = data.get('source_dialect', 'mysql')
+        target_dialect = data.get('target_dialect', 'postgresql')
+        
+        if not query.strip():
+            return JsonResponse({'error': 'SQL query is required'}, status=400)
+        
+        # Get AI translation
+        ai_client = DeepSeekClient()
+        translation_results = ai_client.translate_sql(query, source_dialect, target_dialect)
+        
+        return JsonResponse({
+            'translation': translation_results,
+            'source_dialect': source_dialect,
+            'target_dialect': target_dialect
+        })
+        
+    except Exception as e:
+        return JsonResponse({'error': f'SQL translation failed: {str(e)}'}, status=500)
+
+def metrics_designer_home(request):
+    """Business Metrics Designer tool page"""
+    return render(request, 'tools/metrics_designer.html')
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def design_metrics(request):
+    """Design business metrics and KPIs"""
+    try:
+        data = json.loads(request.body)
+        business_goal = data.get('business_goal', '')
+        domain = data.get('domain', 'general')
+        available_data = data.get('available_data', {})
+        
+        if not business_goal.strip():
+            return JsonResponse({'error': 'Business goal is required'}, status=400)
+        
+        # Get AI metrics design
+        ai_client = DeepSeekClient()
+        metrics_results = ai_client.design_business_metrics(business_goal, domain, available_data)
+        
+        return JsonResponse({
+            'metrics': metrics_results,
+            'business_goal': business_goal,
+            'domain': domain
+        })
+        
+    except Exception as e:
+        return JsonResponse({'error': f'Metrics design failed: {str(e)}'}, status=500)
