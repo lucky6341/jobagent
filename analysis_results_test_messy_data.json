@@ -76,7 +76,16 @@
         "data_type": "object",
         "avg_length": 9.625,
         "empty_strings": 0,
-        "potential_categories": false
+        "potential_categories": false,
+        "quality_issues": {
+          "whitespace_issues": {
+            "count": 1,
+            "examples": [
+              "Mike  Jordan"
+            ],
+            "severity": "medium"
+          }
+        }
       },
       "email": {
         "unique_values": 8,
@@ -85,25 +94,46 @@
         "data_type": "object",
         "avg_length": 19.0,
         "empty_strings": 0,
-        "potential_categories": false
+        "potential_categories": false,
+        "quality_issues": {
+          "invalid_emails": {
+            "count": 3,
+            "examples": [
+              "john.doe@@email.com",
+              "robert@email",
+              "anna marie@email.com"
+            ],
+            "severity": "high"
+          }
+        }
       },
       "phone number": {
         "unique_values": 6,
         "unique_percentage": 75.0,
         "most_frequent": "1234567890",
         "data_type": "object",
-        "avg_length": 9.5,
+        "avg_length": 10.285714285714286,
         "empty_strings": 0,
-        "potential_categories": false
+        "potential_categories": false,
+        "quality_issues": {}
       },
       "AGE": {
         "unique_values": 5,
         "unique_percentage": 62.5,
         "most_frequent": "29",
         "data_type": "object",
-        "avg_length": 3.625,
+        "avg_length": 3.5,
         "empty_strings": 0,
-        "potential_categories": false
+        "potential_categories": false,
+        "quality_issues": {
+          "non_numeric_age": {
+            "count": 1,
+            "examples": [
+              "Thirty-five"
+            ],
+            "severity": "high"
+          }
+        }
       },
       "joined_date": {
         "unique_values": 8,
@@ -112,37 +142,74 @@
         "data_type": "object",
         "avg_length": 10.0,
         "empty_strings": 0,
-        "potential_categories": false
+        "potential_categories": false,
+        "quality_issues": {
+          "date_format": {
+            "multiple_formats": true,
+            "formats_found": [
+              "DD.MM.YYYY",
+              "YYYY/MM/DD",
+              "YYYY-MM-DD",
+              "YYYY.MM.DD",
+              "DD-MM-YYYY",
+              "MM/DD/YYYY"
+            ],
+            "invalid_dates": [],
+            "severity": "medium"
+          }
+        }
       },
       "city": {
         "unique_values": 6,
         "unique_percentage": 75.0,
         "most_frequent": "New York",
         "data_type": "object",
-        "avg_length": 8.0,
+        "avg_length": 8.571428571428571,
         "empty_strings": 0,
-        "potential_categories": false
+        "potential_categories": false,
+        "quality_issues": {
+          "casing_issues": {
+            "count": 1,
+            "examples": [
+              "los angeles"
+            ],
+            "severity": "low"
+          }
+        }
       },
       "purchase amount$": {
         "unique_values": 7,
         "unique_percentage": 87.5,
         "most_frequent": "$ 510.50",
         "data_type": "object",
-        "avg_length": 5.875,
+        "avg_length": 6.142857142857143,
         "empty_strings": 0,
-        "potential_categories": false
+        "potential_categories": false,
+        "quality_issues": {
+          "currency_format": {
+            "mixed_formats_count": 7,
+            "non_numeric_count": 0,
+            "examples": [
+              "$300.00",
+              "USD 450",
+              "399.99$"
+            ],
+            "severity": "high"
+          }
+        }
       },
       "Notes": {
         "unique_values": 5,
         "unique_percentage": 62.5,
         "most_frequent": "Loyal Customer",
         "data_type": "object",
-        "avg_length": 9.5,
+        "avg_length": 12.8,
         "empty_strings": 0,
-        "potential_categories": false
+        "potential_categories": false,
+        "quality_issues": {}
       }
     },
-    "quality_score": 41.2
+    "quality_score": 1.2
   },
   "recommendations": {
     "priority_actions": [
@@ -177,18 +244,38 @@
         "impact": "medium"
       },
       {
-        "action": "convert_datatype_AGE",
-        "reason": "Column 'AGE' appears to contain numeric data but stored as text",
+        "action": "trim_whitespace_Full_Name",
+        "reason": "Column 'Full Name' has 1 values with extra whitespace",
+        "impact": "low"
+      },
+      {
+        "action": "fix_email_format_email",
+        "reason": "Column 'email' has 3 invalid email addresses (e.g., john.doe@@email.com, robert@email)",
+        "impact": "high"
+      },
+      {
+        "action": "fix_age_format_AGE",
+        "reason": "Column 'AGE' has 1 non-numeric age values (e.g., Thirty-five)",
+        "impact": "high"
+      },
+      {
+        "action": "standardize_date_joined_date",
+        "reason": "Column 'joined_date' has multiple date formats: DD.MM.YYYY, YYYY/MM/DD, YYYY-MM-DD, YYYY.MM.DD, DD-MM-YYYY, MM/DD/YYYY",
         "impact": "medium"
       },
       {
-        "action": "convert_datatype_purchase_amount$",
-        "reason": "Column 'purchase amount$' appears to contain numeric data but stored as text",
-        "impact": "medium"
+        "action": "fix_casing_city",
+        "reason": "Column 'city' has 1 values with inconsistent capitalization",
+        "impact": "low"
+      },
+      {
+        "action": "standardize_currency_purchase_amount$",
+        "reason": "Column 'purchase amount$' has mixed currency formats and should be converted to numeric values",
+        "impact": "high"
       },
       {
         "action": "comprehensive_cleanup",
-        "reason": "Data quality score is 41.2/100 - comprehensive cleaning needed",
+        "reason": "Data quality score is 1.2/100 - comprehensive cleaning needed",
         "impact": "high"
       }
     ],

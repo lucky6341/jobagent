@@ -215,21 +215,29 @@ class DataCleaner:
                         'zero_values': 0
                     })
             
-            # String column analysis
+            # String column analysis with enhanced data quality checks
             elif pd.api.types.is_string_dtype(self.df[col]) or self.df[col].dtype == 'object':
                 try:
-                    avg_length = self.df[col].astype(str).str.len().mean()
+                    # Basic string stats
+                    non_null_series = self.df[col].dropna().astype(str)
+                    avg_length = non_null_series.str.len().mean()
+                    
+                    # Advanced data quality checks
+                    quality_issues = self._analyze_string_quality(col, non_null_series)
+                    
                     col_analysis.update({
                         'avg_length': float(avg_length) if pd.notna(avg_length) else None,
                         'empty_strings': int((self.df[col] == '').sum()),
-                        'potential_categories': bool(self.df[col].nunique() < len(self.df) * 0.5)
+                        'potential_categories': bool(self.df[col].nunique() < len(self.df) * 0.5),
+                        'quality_issues': quality_issues
                     })
                 except Exception as e:
                     print(f"Error analyzing string column {col}: {e}")
                     col_analysis.update({
                         'avg_length': None,
                         'empty_strings': 0,
-                        'potential_categories': False
+                        'potential_categories': False,
+                        'quality_issues': {}
                     })
             
             analysis['column_analysis'][col] = col_analysis
@@ -277,13 +285,21 @@ class DataCleaner:
         # Penalize duplicates
         score -= analysis['basic_info']['duplicate_percentage'] * 2.0  # Increase penalty
         
-        # Penalize data inconsistencies
+        # Penalize data inconsistencies and quality issues
         inconsistency_penalty = 0
         for col, col_data in analysis['column_analysis'].items():
             # Check for mixed data types (numeric values stored as strings)
             if col_data['data_type'] == 'object':
-                # This suggests potential data type issues
                 inconsistency_penalty += 5
+            
+            # Penalize specific quality issues
+            if 'quality_issues' in col_data:
+                issues = col_data['quality_issues']
+                for issue_type, issue_data in issues.items():
+                    if isinstance(issue_data, dict) and issue_data.get('severity') == 'high':
+                        inconsistency_penalty += 10
+                    elif isinstance(issue_data, dict) and issue_data.get('severity') == 'medium':
+                        inconsistency_penalty += 5
         
         score -= inconsistency_penalty
         
@@ -301,6 +317,142 @@ class DataCleaner:
             score -= outlier_penalty / numeric_cols
         
         return float(max(0, round(score, 1)))
+    
+    def _analyze_string_quality(self, col_name: str, series: pd.Series) -> Dict[str, Any]:
+        """Analyze string column for specific data quality issues"""
+        issues = {}
+        
+        # Email validation
+        if 'email' in col_name.lower():
+            invalid_emails = []
+            for email in series:
+                if not self._is_valid_email(str(email)):
+                    invalid_emails.append(str(email))
+            issues['invalid_emails'] = {
+                'count': len(invalid_emails),
+                'examples': invalid_emails[:3],
+                'severity': 'high' if len(invalid_emails) > 0 else 'none'
+            }
+        
+        # Currency/amount validation
+        if any(keyword in col_name.lower() for keyword in ['amount', 'price', 'cost', 'value', '$']):
+            mixed_formats = []
+            non_numeric = []
+            for value in series:
+                value_str = str(value)
+                if any(char in value_str for char in ['$', 'USD', '€', '£']):
+                    # Extract numeric part
+                    import re
+                    numeric_part = re.sub(r'[^\d.]', '', value_str)
+                    if not numeric_part or not self._is_numeric(numeric_part):
+                        non_numeric.append(value_str)
+                    else:
+                        mixed_formats.append(value_str)
+            
+            issues['currency_format'] = {
+                'mixed_formats_count': len(mixed_formats),
+                'non_numeric_count': len(non_numeric),
+                'examples': mixed_formats[:3] + non_numeric[:3],
+                'severity': 'high' if (len(mixed_formats) + len(non_numeric)) > 0 else 'none'
+            }
+        
+        # Age validation
+        if 'age' in col_name.lower():
+            non_numeric_ages = []
+            for age in series:
+                if not self._is_numeric(str(age)):
+                    non_numeric_ages.append(str(age))
+            issues['non_numeric_age'] = {
+                'count': len(non_numeric_ages),
+                'examples': non_numeric_ages[:3],
+                'severity': 'high' if len(non_numeric_ages) > 0 else 'none'
+            }
+        
+        # Date format validation
+        if any(keyword in col_name.lower() for keyword in ['date', 'time', 'joined', 'created']):
+            date_formats = []
+            invalid_dates = []
+            for date_val in series:
+                date_str = str(date_val)
+                format_detected = self._detect_date_format(date_str)
+                if format_detected:
+                    date_formats.append(format_detected)
+                else:
+                    invalid_dates.append(date_str)
+            
+            unique_formats = list(set(date_formats))
+            issues['date_format'] = {
+                'multiple_formats': len(unique_formats) > 1,
+                'formats_found': unique_formats,
+                'invalid_dates': invalid_dates[:3],
+                'severity': 'medium' if len(unique_formats) > 1 else 'low'
+            }
+        
+        # General text quality issues
+        whitespace_issues = []
+        casing_issues = []
+        
+        for value in series:
+            value_str = str(value)
+            # Check for irregular whitespace
+            if value_str != value_str.strip() or '  ' in value_str:
+                whitespace_issues.append(value_str)
+            
+            # Check for inconsistent casing (assuming proper names/places)
+            if any(keyword in col_name.lower() for keyword in ['name', 'city', 'country', 'state']):
+                if value_str.lower() == value_str or value_str.upper() == value_str:
+                    if len(value_str) > 3:  # Ignore short abbreviations
+                        casing_issues.append(value_str)
+        
+        if whitespace_issues:
+            issues['whitespace_issues'] = {
+                'count': len(whitespace_issues),
+                'examples': whitespace_issues[:3],
+                'severity': 'medium'
+            }
+        
+        if casing_issues:
+            issues['casing_issues'] = {
+                'count': len(casing_issues),
+                'examples': casing_issues[:3],
+                'severity': 'low'
+            }
+        
+        return issues
+    
+    def _is_valid_email(self, email: str) -> bool:
+        """Basic email validation"""
+        import re
+        pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+        return bool(re.match(pattern, email))
+    
+    def _is_numeric(self, value: str) -> bool:
+        """Check if string represents a number"""
+        try:
+            float(value)
+            return True
+        except ValueError:
+            return False
+    
+    def _detect_date_format(self, date_str: str) -> str:
+        """Detect date format pattern"""
+        import re
+        
+        # Common date patterns
+        patterns = {
+            r'^\d{4}-\d{2}-\d{2}$': 'YYYY-MM-DD',
+            r'^\d{2}-\d{2}-\d{4}$': 'DD-MM-YYYY',
+            r'^\d{2}/\d{2}/\d{4}$': 'MM/DD/YYYY',
+            r'^\d{4}/\d{2}/\d{2}$': 'YYYY/MM/DD',
+            r'^\d{2}\.\d{2}\.\d{4}$': 'DD.MM.YYYY',
+            r'^\d{4}\.\d{2}\.\d{2}$': 'YYYY.MM.DD'
+        }
+        
+        for pattern, format_name in patterns.items():
+            if re.match(pattern, date_str):
+                return format_name
+        
+        return None
     
     def get_cleaning_recommendations(self, analysis: Dict) -> Dict[str, Any]:
         """Get AI-powered cleaning recommendations"""

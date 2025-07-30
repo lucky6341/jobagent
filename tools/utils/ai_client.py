@@ -139,18 +139,72 @@ class DeepSeekClient:
                 "impact": "medium"
             })
         
-        # Data type issues
+        # Data type and quality issues
         object_columns = 0
         for col, col_data in analysis.get('column_analysis', {}).items():
             if col_data.get('data_type') == 'object':
                 object_columns += 1
-                # Check if this might be a numeric column stored as text
-                if 'AGE' in col.upper() or 'AMOUNT' in col.upper() or 'PRICE' in col.upper():
+                
+                # Check for specific quality issues
+                quality_issues = col_data.get('quality_issues', {})
+                
+                # Email validation issues
+                if 'invalid_emails' in quality_issues and quality_issues['invalid_emails']['count'] > 0:
                     priority_actions.append({
-                        "action": f"convert_datatype_{col.replace(' ', '_')}",
-                        "reason": f"Column '{col}' appears to contain numeric data but stored as text",
+                        "action": f"fix_email_format_{col.replace(' ', '_')}",
+                        "reason": f"Column '{col}' has {quality_issues['invalid_emails']['count']} invalid email addresses (e.g., {', '.join(quality_issues['invalid_emails']['examples'][:2])})",
+                        "impact": "high"
+                    })
+                
+                # Currency format issues
+                if 'currency_format' in quality_issues and (quality_issues['currency_format']['mixed_formats_count'] > 0 or quality_issues['currency_format']['non_numeric_count'] > 0):
+                    priority_actions.append({
+                        "action": f"standardize_currency_{col.replace(' ', '_')}",
+                        "reason": f"Column '{col}' has mixed currency formats and should be converted to numeric values",
+                        "impact": "high"
+                    })
+                
+                # Non-numeric age issues
+                if 'non_numeric_age' in quality_issues and quality_issues['non_numeric_age']['count'] > 0:
+                    priority_actions.append({
+                        "action": f"fix_age_format_{col.replace(' ', '_')}",
+                        "reason": f"Column '{col}' has {quality_issues['non_numeric_age']['count']} non-numeric age values (e.g., {', '.join(quality_issues['non_numeric_age']['examples'][:2])})",
+                        "impact": "high"
+                    })
+                
+                # Date format issues
+                if 'date_format' in quality_issues and quality_issues['date_format']['multiple_formats']:
+                    formats = quality_issues['date_format']['formats_found']
+                    priority_actions.append({
+                        "action": f"standardize_date_{col.replace(' ', '_')}",
+                        "reason": f"Column '{col}' has multiple date formats: {', '.join(formats)}",
                         "impact": "medium"
                     })
+                
+                # Whitespace issues
+                if 'whitespace_issues' in quality_issues and quality_issues['whitespace_issues']['count'] > 0:
+                    priority_actions.append({
+                        "action": f"trim_whitespace_{col.replace(' ', '_')}",
+                        "reason": f"Column '{col}' has {quality_issues['whitespace_issues']['count']} values with extra whitespace",
+                        "impact": "low"
+                    })
+                
+                # Casing issues
+                if 'casing_issues' in quality_issues and quality_issues['casing_issues']['count'] > 0:
+                    priority_actions.append({
+                        "action": f"fix_casing_{col.replace(' ', '_')}",
+                        "reason": f"Column '{col}' has {quality_issues['casing_issues']['count']} values with inconsistent capitalization",
+                        "impact": "low"
+                    })
+                
+                # Check if this might be a numeric column stored as text
+                if 'AGE' in col.upper() or 'AMOUNT' in col.upper() or 'PRICE' in col.upper():
+                    if not any(action['action'].startswith('fix_age_format') or action['action'].startswith('standardize_currency') for action in priority_actions):
+                        priority_actions.append({
+                            "action": f"convert_datatype_{col.replace(' ', '_')}",
+                            "reason": f"Column '{col}' appears to contain numeric data but stored as text",
+                            "impact": "medium"
+                        })
         
         # Data quality issues
         quality_score = analysis.get('quality_score', 100)
