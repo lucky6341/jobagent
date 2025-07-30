@@ -151,19 +151,7 @@ function initToolCards() {
   const toolCards = document.querySelectorAll('.tool-card');
   
   toolCards.forEach(card => {
-    const button = card.querySelector('.tool-action-btn');
-    
-    if (button) {
-      button.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const toolName = card.getAttribute('data-tool');
-        
-        // For now, show an alert - this will be replaced with actual tool navigation
-        alert(`${toolName} tool coming soon! This will navigate to the specific tool page.`);
-      });
-    }
-    
-    // Add hover effects
+    // Add hover effects only - let links work normally
     card.addEventListener('mouseenter', () => {
       card.style.transform = 'translateY(-5px)';
     });
