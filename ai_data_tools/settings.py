@@ -117,7 +117,15 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
+# Media files (uploads)
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# AI Integration Settings (will use fallback if not provided)
+DEEPSEEK_API_KEY = None  # Add your DeepSeek API key here
+DEEPSEEK_BASE_URL = 'https://api.deepseek.com/v1'

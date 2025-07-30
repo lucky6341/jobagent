@@ -1,0 +1,677 @@
+# AI Data Janitor - Complete Django Implementation
+
+# ===== 1. Django Models (models.py) =====
+
+from django.db import models
+import json
+import os
+
+class DataCleaningJob(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('processing', 'Processing'),
+        ('completed', 'Completed'),
+        ('failed', 'Failed'),
+    ]
+    
+    job_id = models.CharField(max_length=50, unique=True)
+    original_file = models.FileField(upload_to='uploads/original/')
+    cleaned_file = models.FileField(upload_to='uploads/cleaned/', null=True, blank=True)
+    cleaning_script = models.TextField(null=True, blank=True)
+    analysis_report = models.JSONField(default=dict)
+    cleaning_options = models.JSONField(default=dict)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    def __str__(self):
+        return f"Job {self.job_id} - {self.status}"
+    
+    def delete_files(self):
+        """Clean up associated files"""
+        if self.original_file and os.path.isfile(self.original_file.path):
+            os.remove(self.original_file.path)
+        if self.cleaned_file and os.path.isfile(self.cleaned_file.path):
+            os.remove(self.cleaned_file.path)
+
+# ===== 2. Data Cleaning Utility (utils/data_cleaner.py) =====
+
+import pandas as pd
+import numpy as np
+from typing import Dict, Any, Tuple, List
+import json
+import io
+
+class DataCleaner:
+    def __init__(self, file_path: str = None, df: pd.DataFrame = None):
+        self.file_path = file_path
+        self.df = df
+        self.original_shape = None
+        self.cleaning_steps = []
+        
+    def load_data(self) -> bool:
+        """Load data from file"""
+        try:
+            if self.file_path.lower().endswith('.csv'):
+                self.df = pd.read_csv(self.file_path)
+            elif self.file_path.lower().endswith(('.xlsx', '.xls')):
+                self.df = pd.read_excel(self.file_path)
+            elif self.file_path.lower().endswith('.json'):
+                self.df = pd.read_json(self.file_path)
+            else:
+                return False
+            
+            self.original_shape = self.df.shape
+            return True
+        except Exception as e:
+            print(f"Error loading data: {e}")
+            return False
+    
+    def analyze_data_quality(self) -> Dict[str, Any]:
+        """Comprehensive data quality analysis"""
+        if self.df is None:
+            return {}
+        
+        analysis = {
+            'basic_info': {
+                'total_rows': len(self.df),
+                'total_columns': len(self.df.columns),
+                'memory_usage_mb': round(self.df.memory_usage(deep=True).sum() / 1024 / 1024, 2),
+                'duplicated_rows': int(self.df.duplicated().sum()),
+                'duplicate_percentage': round(self.df.duplicated().sum() / len(self.df) * 100, 2)
+            },
+            'missing_data': {},
+            'data_types': {},
+            'column_analysis': {},
+            'quality_score': 0
+        }
+        
+        # Missing data analysis
+        missing_counts = self.df.isnull().sum()
+        missing_percentages = (missing_counts / len(self.df) * 100).round(2)
+        
+        for col in self.df.columns:
+            analysis['missing_data'][col] = {
+                'count': int(missing_counts[col]),
+                'percentage': float(missing_percentages[col])
+            }
+        
+        # Data types
+        analysis['data_types'] = {col: str(dtype) for col, dtype in self.df.dtypes.items()}
+        
+        # Column-wise analysis
+        for col in self.df.columns:
+            col_analysis = {
+                'unique_values': int(self.df[col].nunique()),
+                'unique_percentage': round(self.df[col].nunique() / len(self.df) * 100, 2),
+                'most_frequent': str(self.df[col].mode().iloc[0]) if not self.df[col].mode().empty else None,
+                'data_type': str(self.df[col].dtype)
+            }
+            
+            # Numeric column analysis
+            if pd.api.types.is_numeric_dtype(self.df[col]):
+                col_analysis.update({
+                    'mean': float(self.df[col].mean()) if not self.df[col].isna().all() else None,
+                    'std': float(self.df[col].std()) if not self.df[col].isna().all() else None,
+                    'min': float(self.df[col].min()) if not self.df[col].isna().all() else None,
+                    'max': float(self.df[col].max()) if not self.df[col].isna().all() else None,
+                    'outliers_count': self._count_outliers_iqr(self.df[col]),
+                    'zero_values': int((self.df[col] == 0).sum())
+                })
+            
+            # String column analysis
+            elif pd.api.types.is_string_dtype(self.df[col]) or self.df[col].dtype == 'object':
+                col_analysis.update({
+                    'avg_length': float(self.df[col].astype(str).str.len().mean()) if not self.df[col].isna().all() else None,
+                    'empty_strings': int((self.df[col] == '').sum()),
+                    'potential_categories': self.df[col].nunique() < len(self.df) * 0.5
+                })
+            
+            analysis['column_analysis'][col] = col_analysis
+        
+        # Calculate overall quality score
+        analysis['quality_score'] = self._calculate_quality_score(analysis)
+        
+        return analysis
+    
+    def _count_outliers_iqr(self, series: pd.Series) -> int:
+        """Count outliers using IQR method"""
+        if not pd.api.types.is_numeric_dtype(series) or series.isna().all():
+            return 0
+        
+        Q1 = series.quantile(0.25)
+        Q3 = series.quantile(0.75)
+        IQR = Q3 - Q1
+        lower_bound = Q1 - 1.5 * IQR
+        upper_bound = Q3 + 1.5 * IQR
+        
+        outliers = series[(series < lower_bound) | (series > upper_bound)]
+        return len(outliers)
+    
+    def _calculate_quality_score(self, analysis: Dict) -> float:
+        """Calculate overall data quality score (0-100)"""
+        score = 100.0
+        
+        # Penalize missing data
+        total_missing_pct = sum([col['percentage'] for col in analysis['missing_data'].values()]) / len(analysis['missing_data'])
+        score -= total_missing_pct * 0.5
+        
+        # Penalize duplicates
+        score -= analysis['basic_info']['duplicate_percentage'] * 0.3
+        
+        # Penalize columns with too many outliers
+        outlier_penalty = 0
+        numeric_cols = 0
+        for col_data in analysis['column_analysis'].values():
+            if 'outliers_count' in col_data:
+                numeric_cols += 1
+                outlier_pct = col_data['outliers_count'] / analysis['basic_info']['total_rows'] * 100
+                if outlier_pct > 5:  # More than 5% outliers
+                    outlier_penalty += outlier_pct * 0.1
+        
+        if numeric_cols > 0:
+            score -= outlier_penalty / numeric_cols
+        
+        return max(0, round(score, 1))
+    
+    def get_cleaning_recommendations(self, analysis: Dict) -> Dict[str, Any]:
+        """Get AI-powered cleaning recommendations"""
+        recommendations = {
+            'priority_issues': [],
+            'recommended_actions': {},
+            'estimated_impact': {}
+        }
+        
+        # Missing data recommendations
+        for col, data in analysis['missing_data'].items():
+            if data['percentage'] > 50:
+                recommendations['priority_issues'].append(f"Column '{col}' has {data['percentage']:.1f}% missing values - consider dropping")
+                recommendations['recommended_actions'][col] = 'drop_column'
+            elif data['percentage'] > 20:
+                recommendations['priority_issues'].append(f"Column '{col}' has {data['percentage']:.1f}% missing values - needs imputation")
+                col_type = analysis['data_types'][col]
+                if 'int' in col_type or 'float' in col_type:
+                    recommendations['recommended_actions'][col] = 'fill_median'
+                else:
+                    recommendations['recommended_actions'][col] = 'fill_mode'
+        
+        # Duplicate recommendations
+        if analysis['basic_info']['duplicate_percentage'] > 1:
+            recommendations['priority_issues'].append(f"{analysis['basic_info']['duplicated_rows']} duplicate rows found")
+            recommendations['recommended_actions']['duplicates'] = 'remove'
+        
+        # Outlier recommendations
+        for col, col_data in analysis['column_analysis'].items():
+            if 'outliers_count' in col_data and col_data['outliers_count'] > 0:
+                outlier_pct = col_data['outliers_count'] / analysis['basic_info']['total_rows'] * 100
+                if outlier_pct > 5:
+                    recommendations['priority_issues'].append(f"Column '{col}' has {outlier_pct:.1f}% outliers")
+                    recommendations['recommended_actions'][f"{col}_outliers"] = 'remove_iqr'
+        
+        return recommendations
+    
+    def clean_data(self, cleaning_options: Dict[str, Any]) -> Tuple[pd.DataFrame, str, List[str]]:
+        """Apply cleaning operations and generate Python code"""
+        if self.df is None:
+            return None, "", []
+        
+        cleaned_df = self.df.copy()
+        code_lines = [
+            "import pandas as pd",
+            "import numpy as np",
+            "",
+            "# Load your data",
+            "df = pd.read_csv('your_file.csv')  # Adjust based on your file type",
+            ""
+        ]
+        
+        cleaning_summary = []
+        
+        # Handle missing values
+        if cleaning_options.get('handle_missing', False):
+            missing_strategy = cleaning_options.get('missing_strategy', 'drop_rows')
+            
+            if missing_strategy == 'drop_rows':
+                before_rows = len(cleaned_df)
+                cleaned_df = cleaned_df.dropna()
+                after_rows = len(cleaned_df)
+                rows_removed = before_rows - after_rows
+                
+                if rows_removed > 0:
+                    code_lines.extend([
+                        "# Remove rows with missing values",
+                        "df = df.dropna()",
+                        ""
+                    ])
+                    cleaning_summary.append(f"Removed {rows_removed} rows with missing values")
+            
+            elif missing_strategy == 'fill_smart':
+                for col in cleaned_df.columns:
+                    if cleaned_df[col].isnull().any():
+                        if pd.api.types.is_numeric_dtype(cleaned_df[col]):
+                            fill_value = cleaned_df[col].median()
+                            cleaned_df[col].fillna(fill_value, inplace=True)
+                            code_lines.extend([
+                                f"# Fill missing values in '{col}' with median",
+                                f"df['{col}'].fillna(df['{col}'].median(), inplace=True)",
+                                ""
+                            ])
+                        else:
+                            fill_value = cleaned_df[col].mode().iloc[0] if not cleaned_df[col].mode().empty else 'Unknown'
+                            cleaned_df[col].fillna(fill_value, inplace=True)
+                            code_lines.extend([
+                                f"# Fill missing values in '{col}' with mode",
+                                f"df['{col}'].fillna(df['{col}'].mode().iloc[0], inplace=True)",
+                                ""
+                            ])
+                        
+                        missing_count = self.df[col].isnull().sum()
+                        cleaning_summary.append(f"Filled {missing_count} missing values in '{col}'")
+        
+        # Handle duplicates
+        if cleaning_options.get('remove_duplicates', False):
+            before_rows = len(cleaned_df)
+            cleaned_df = cleaned_df.drop_duplicates()
+            after_rows = len(cleaned_df)
+            duplicates_removed = before_rows - after_rows
+            
+            if duplicates_removed > 0:
+                code_lines.extend([
+                    "# Remove duplicate rows",
+                    "df = df.drop_duplicates()",
+                    ""
+                ])
+                cleaning_summary.append(f"Removed {duplicates_removed} duplicate rows")
+        
+        # Handle outliers
+        if cleaning_options.get('remove_outliers', False):
+            numeric_cols = cleaned_df.select_dtypes(include=[np.number]).columns
+            total_outliers_removed = 0
+            
+            for col in numeric_cols:
+                before_rows = len(cleaned_df)
+                Q1 = cleaned_df[col].quantile(0.25)
+                Q3 = cleaned_df[col].quantile(0.75)
+                IQR = Q3 - Q1
+                lower_bound = Q1 - 1.5 * IQR
+                upper_bound = Q3 + 1.5 * IQR
+                
+                cleaned_df = cleaned_df[(cleaned_df[col] >= lower_bound) & (cleaned_df[col] <= upper_bound)]
+                after_rows = len(cleaned_df)
+                outliers_removed = before_rows - after_rows
+                
+                if outliers_removed > 0:
+                    total_outliers_removed += outliers_removed
+                    code_lines.extend([
+                        f"# Remove outliers from '{col}' using IQR method",
+                        f"Q1 = df['{col}'].quantile(0.25)",
+                        f"Q3 = df['{col}'].quantile(0.75)",
+                        f"IQR = Q3 - Q1",
+                        f"lower_bound = Q1 - 1.5 * IQR",
+                        f"upper_bound = Q3 + 1.5 * IQR",
+                        f"df = df[(df['{col}'] >= lower_bound) & (df['{col}'] <= upper_bound)]",
+                        ""
+                    ])
+            
+            if total_outliers_removed > 0:
+                cleaning_summary.append(f"Removed {total_outliers_removed} outlier rows")
+        
+        # Data type optimization
+        if cleaning_options.get('optimize_dtypes', False):
+            original_memory = cleaned_df.memory_usage(deep=True).sum()
+            
+            for col in cleaned_df.columns:
+                if pd.api.types.is_integer_dtype(cleaned_df[col]):
+                    if cleaned_df[col].min() >= 0:
+                        if cleaned_df[col].max() <= 255:
+                            cleaned_df[col] = cleaned_df[col].astype('uint8')
+                            code_lines.append(f"df['{col}'] = df['{col}'].astype('uint8')")
+                        elif cleaned_df[col].max() <= 65535:
+                            cleaned_df[col] = cleaned_df[col].astype('uint16')
+                            code_lines.append(f"df['{col}'] = df['{col}'].astype('uint16')")
+                        elif cleaned_df[col].max() <= 4294967295:
+                            cleaned_df[col] = cleaned_df[col].astype('uint32')
+                            code_lines.append(f"df['{col}'] = df['{col}'].astype('uint32')")
+                    else:
+                        if cleaned_df[col].min() >= -128 and cleaned_df[col].max() <= 127:
+                            cleaned_df[col] = cleaned_df[col].astype('int8')
+                            code_lines.append(f"df['{col}'] = df['{col}'].astype('int8')")
+                        elif cleaned_df[col].min() >= -32768 and cleaned_df[col].max() <= 32767:
+                            cleaned_df[col] = cleaned_df[col].astype('int16')
+                            code_lines.append(f"df['{col}'] = df['{col}'].astype('int16')")
+            
+            new_memory = cleaned_df.memory_usage(deep=True).sum()
+            memory_saved = original_memory - new_memory
+            if memory_saved > 0:
+                cleaning_summary.append(f"Optimized data types, saved {memory_saved / 1024 / 1024:.2f} MB")
+                code_lines.append("")
+        
+        # Add final export code
+        code_lines.extend([
+            "# Export cleaned data",
+            "df.to_csv('cleaned_data.csv', index=False)",
+            "",
+            "print(f'Cleaning completed!')",
+            "print(f'Original shape: {0}', file=sys.stderr)".replace('{0}', str(self.original_shape)),
+            "print(f'Cleaned shape: {df.shape}')",
+        ])
+        
+        return cleaned_df, '\n'.join(code_lines), cleaning_summary
+
+# ===== 3. DeepSeek AI Integration (utils/ai_client.py) =====
+
+import requests
+import json
+from django.conf import settings
+
+class DeepSeekClient:
+    def __init__(self):
+        self.api_key = settings.DEEPSEEK_API_KEY
+        self.base_url = settings.DEEPSEEK_BASE_URL
+        self.headers = {
+            'Authorization': f'Bearer {self.api_key}',
+            'Content-Type': 'application/json'
+        }
+    
+    def generate_cleaning_strategy(self, analysis_summary: Dict) -> Dict[str, Any]:
+        """Generate intelligent cleaning strategy using DeepSeek"""
+        
+        prompt = f"""
+        You are an expert data scientist. Analyze this data quality report and provide cleaning recommendations.
+        
+        Data Analysis Summary:
+        - Total rows: {analysis_summary['basic_info']['total_rows']}
+        - Total columns: {analysis_summary['basic_info']['total_columns']} 
+        - Duplicate rows: {analysis_summary['basic_info']['duplicated_rows']} ({analysis_summary['basic_info']['duplicate_percentage']}%)
+        - Quality score: {analysis_summary['quality_score']}/100
+        
+        Missing Data Issues:
+        {json.dumps(analysis_summary['missing_data'], indent=2)}
+        
+        Column Analysis:
+        {json.dumps(analysis_summary['column_analysis'], indent=2)}
+        
+        Provide recommendations in this exact JSON format:
+        {{
+            "priority_actions": [
+                {{"action": "remove_duplicates", "reason": "explanation", "impact": "high/medium/low"}},
+                {{"action": "handle_missing_column_name", "strategy": "drop/fill_mean/fill_mode", "reason": "explanation", "impact": "high/medium/low"}}
+            ],
+            "cleaning_strategy": {{
+                "handle_missing": true/false,
+                "missing_strategy": "drop_rows/fill_smart",
+                "remove_duplicates": true/false,
+                "remove_outliers": true/false,
+                "optimize_dtypes": true/false
+            }},
+            "expected_improvement": "percentage improvement in quality score",
+            "warnings": ["any potential data loss warnings"]
+        }}
+        """
+        
+        try:
+            response = requests.post(
+                f"{self.base_url}/chat/completions",
+                headers=self.headers,
+                json={
+                    "model": "deepseek-chat",
+                    "messages": [
+                        {"role": "system", "content": "You are a data cleaning expert. Always respond with valid JSON only."},
+                        {"role": "user", "content": prompt}
+                    ],
+                    "temperature": 0.1,
+                    "max_tokens": 1000
+                },
+                timeout=30
+            )
+            
+            if response.status_code == 200:
+                result = response.json()
+                ai_content = result['choices'][0]['message']['content']
+                
+                # Parse JSON from AI response
+                try:
+                    return json.loads(ai_content)
+                except json.JSONDecodeError:
+                    # Fallback if AI doesn't return proper JSON
+                    return self._get_fallback_strategy(analysis_summary)
+            else:
+                return self._get_fallback_strategy(analysis_summary)
+                
+        except Exception as e:
+            print(f"AI API Error: {e}")
+            return self._get_fallback_strategy(analysis_summary)
+    
+    def _get_fallback_strategy(self, analysis: Dict) -> Dict[str, Any]:
+        """Fallback cleaning strategy if AI fails"""
+        strategy = {
+            "priority_actions": [],
+            "cleaning_strategy": {
+                "handle_missing": False,
+                "missing_strategy": "drop_rows",
+                "remove_duplicates": False,
+                "remove_outliers": False,
+                "optimize_dtypes": True
+            },
+            "expected_improvement": "5-15%",
+            "warnings": []
+        }
+        
+        # Basic rule-based recommendations
+        if analysis['basic_info']['duplicate_percentage'] > 1:
+            strategy['cleaning_strategy']['remove_duplicates'] = True
+            strategy['priority_actions'].append({
+                "action": "remove_duplicates",
+                "reason": f"Found {analysis['basic_info']['duplicated_rows']} duplicate rows",
+                "impact": "medium"
+            })
+        
+        # Check for high missing data
+        high_missing_cols = [col for col, data in analysis['missing_data'].items() if data['percentage'] > 20]
+        if high_missing_cols:
+            strategy['cleaning_strategy']['handle_missing'] = True
+            strategy['cleaning_strategy']['missing_strategy'] = 'fill_smart'
+        
+        return strategy
+
+# ===== 4. Django Views (views.py) =====
+
+from django.shortcuts import render
+from django.http import JsonResponse, HttpResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_http_methods
+from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
+import json
+import uuid
+import os
+import pandas as pd
+from .models import DataCleaningJob
+from .utils.data_cleaner import DataCleaner
+from .utils.ai_client import DeepSeekClient
+
+def data_janitor_home(request):
+    """Main data janitor page"""
+    return render(request, 'tools/data_janitor.html')
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def upload_and_analyze(request):
+    """Upload file and perform initial analysis"""
+    try:
+        if 'file' not in request.FILES:
+            return JsonResponse({'error': 'No file uploaded'}, status=400)
+        
+        uploaded_file = request.FILES['file']
+        
+        # Validate file
+        if uploaded_file.size > 10 * 1024 * 1024:  # 10MB limit
+            return JsonResponse({'error': 'File too large. Maximum size is 10MB.'}, status=400)
+        
+        allowed_extensions = ['.csv', '.xlsx', '.xls', '.json']
+        if not any(uploaded_file.name.lower().endswith(ext) for ext in allowed_extensions):
+            return JsonResponse({'error': 'Invalid file type. Supported: CSV, Excel, JSON'}, status=400)
+        
+        # Generate unique job ID
+        job_id = str(uuid.uuid4())[:8]
+        
+        # Save file
+        file_path = default_storage.save(f'uploads/original/{job_id}_{uploaded_file.name}', uploaded_file)
+        
+        # Create job record
+        job = DataCleaningJob.objects.create(
+            job_id=job_id,
+            original_file=file_path,
+            status='processing'
+        )
+        
+        # Analyze data
+        cleaner = DataCleaner(file_path=default_storage.path(file_path))
+        
+        if not cleaner.load_data():
+            job.status = 'failed'
+            job.save()
+            return JsonResponse({'error': 'Failed to load data file'}, status=400)
+        
+        # Perform analysis
+        analysis = cleaner.analyze_data_quality()
+        
+        # Get AI recommendations
+        ai_client = DeepSeekClient()
+        ai_recommendations = ai_client.generate_cleaning_strategy(analysis)
+        
+        # Save analysis results
+        job.analysis_report = {
+            'analysis': analysis,
+            'ai_recommendations': ai_recommendations
+        }
+        job.status = 'completed'
+        job.save()
+        
+        # Prepare response data
+        response_data = {
+            'job_id': job_id,
+            'analysis': analysis,
+            'ai_recommendations': ai_recommendations,
+            'preview_data': cleaner.df.head(10).to_dict('records'),
+            'column_names': list(cleaner.df.columns)
+        }
+        
+        return JsonResponse(response_data)
+        
+    except Exception as e:
+        return JsonResponse({'error': f'Analysis failed: {str(e)}'}, status=500)
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def clean_data(request):
+    """Apply cleaning operations"""
+    try:
+        data = json.loads(request.body)
+        job_id = data.get('job_id')
+        cleaning_options = data.get('cleaning_options', {})
+        
+        # Get job
+        try:
+            job = DataCleaningJob.objects.get(job_id=job_id)
+        except DataCleaningJob.DoesNotExist:
+            return JsonResponse({'error': 'Job not found'}, status=404)
+        
+        # Load and clean data
+        cleaner = DataCleaner(file_path=default_storage.path(job.original_file.name))
+        
+        if not cleaner.load_data():
+            return JsonResponse({'error': 'Failed to load original data'}, status=400)
+        
+        # Apply cleaning
+        cleaned_df, cleaning_code, cleaning_summary = cleaner.clean_data(cleaning_options)
+        
+        if cleaned_df is None:
+            return JsonResponse({'error': 'Data cleaning failed'}, status=500)
+        
+        # Save cleaned data
+        cleaned_filename = f'cleaned_{job_id}.csv'
+        cleaned_path = f'uploads/cleaned/{cleaned_filename}'
+        
+        # Convert DataFrame to CSV and save
+        csv_buffer = cleaned_df.to_csv(index=False)
+        cleaned_file_path = default_storage.save(cleaned_path, ContentFile(csv_buffer.encode('utf-8')))
+        
+        # Update job
+        job.cleaned_file = cleaned_file_path
+        job.cleaning_script = cleaning_code
+        job.cleaning_options = cleaning_options
+        job.save()
+        
+        # Analyze cleaned data quality
+        cleaned_analysis = DataCleaner(df=cleaned_df).analyze_data_quality()
+        
+        response_data = {
+            'job_id': job_id,
+            'cleaning_summary': cleaning_summary,
+            'cleaned_analysis': cleaned_analysis,
+            'improvement': {
+                'original_quality': job.analysis_report['analysis']['quality_score'],
+                'cleaned_quality': cleaned_analysis['quality_score'],
+                'improvement_pct': round(cleaned_analysis['quality_score'] - job.analysis_report['analysis']['quality_score'], 1)
+            },
+            'preview_cleaned': cleaned_df.head(10).to_dict('records')
+        }
+        
+        return JsonResponse(response_data)
+        
+    except Exception as e:
+        return JsonResponse({'error': f'Cleaning failed: {str(e)}'}, status=500)
+
+@require_http_methods(["GET"])
+def download_cleaned_data(request, job_id):
+    """Download cleaned data file"""
+    try:
+        job = DataCleaningJob.objects.get(job_id=job_id)
+        
+        if not job.cleaned_file:
+            return JsonResponse({'error': 'Cleaned file not available'}, status=404)
+        
+        file_path = default_storage.path(job.cleaned_file.name)
+        
+        with open(file_path, 'rb') as f:
+            response = HttpResponse(f.read(), content_type='text/csv')
+            response['Content-Disposition'] = f'attachment; filename="cleaned_data_{job_id}.csv"'
+            return response
+            
+    except DataCleaningJob.DoesNotExist:
+        return JsonResponse({'error': 'Job not found'}, status=404)
+    except Exception as e:
+        return JsonResponse({'error': f'Download failed: {str(e)}'}, status=500)
+
+@require_http_methods(["GET"])
+def download_cleaning_script(request, job_id):
+    """Download Python cleaning script"""
+    try:
+        job = DataCleaningJob.objects.get(job_id=job_id)
+        
+        if not job.cleaning_script:
+            return JsonResponse({'error': 'Cleaning script not available'}, status=404)
+        
+        response = HttpResponse(job.cleaning_script, content_type='text/plain')
+        response['Content-Disposition'] = f'attachment; filename="cleaning_script_{job_id}.py"'
+        return response
+        
+    except DataCleaningJob.DoesNotExist:
+        return JsonResponse({'error': 'Job not found'}, status=404)
+    except Exception as e:
+        return JsonResponse({'error': f'Download failed: {str(e)}'}, status=500)
+
+# ===== 5. URL Configuration (urls.py) =====
+
+from django.urls import path
+from . import views
+
+app_name = 'data_janitor'
+
+urlpatterns = [
+    path('', views.data_janitor_home, name='home'),
+    path('upload-analyze/', views.upload_and_analyze, name='upload_analyze'),
+    path('clean-data/', views.clean_data, name='clean_data'),
+    path('download-cleaned/<str:job_id>/', views.download_cleaned_data, name='download_cleaned'),
+    path('download-script/<str:job_id>/', views.download_cleaning_script, name='download_script'),
+]

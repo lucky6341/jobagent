@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Janitor - AI Data Cleaning Tool</title>
+    <meta name="description" content="Upload CSV/Excel files and get AI-generated cleaning suggestions with pandas code.">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Custom Styles -->
+    <style>
+        {% include 'tools/styles.css' %}
+        
+        /* Data Janitor Specific Styles */
+        .janitor-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+            min-height: 100vh;
+            padding-top: 120px;
+        }
+        
+        .janitor-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+        
+        .janitor-title {
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-weight: 700;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .janitor-subtitle {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+        }
+        
+        .upload-section {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius-lg);
+            padding: 3rem;
+            text-align: center;
+            margin-bottom: 2rem;
+            transition: all 0.3s ease;
+        }
+        
+        .upload-section.drag-over {
+            border-color: var(--primary);
+            background: rgba(59, 130, 246, 0.1);
+        }
+        
+        .upload-icon {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            color: white;
+        }
+        
+        .upload-text {
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .upload-hint {
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .upload-btn {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: var(--border-radius);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--primary-glow);
+        }
+        
+        .analysis-section {
+            display: none;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .analysis-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+        }
+        
+        .analysis-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+        }
+        
+        .quality-score {
+            font-size: 3rem;
+            font-weight: 700;
+            text-align: center;
+            margin: 1rem 0;
+        }
+        
+        .quality-excellent { color: var(--secondary); }
+        .quality-good { color: var(--primary); }
+        .quality-fair { color: var(--warning-orange); }
+        .quality-poor { color: #ef4444; }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 1rem;
+            background: var(--bg-tertiary);
+            border-radius: var(--border-radius);
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+        }
+        
+        .recommendations-list {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .recommendation-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem;
+            margin: 0.5rem 0;
+            background: var(--bg-tertiary);
+            border-radius: var(--border-radius);
+            border-left: 3px solid var(--primary);
+        }
+        
+        .recommendation-icon {
+            color: var(--primary);
+        }
+        
+        .cleaning-options {
+            display: none;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .option-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .option-group h4 {
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .checkbox-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary);
+        }
+        
+        .clean-btn {
+            background: linear-gradient(135deg, var(--secondary), var(--secondary-dark));
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: var(--border-radius);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+        
+        .clean-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--secondary-glow);
+        }
+        
+        .results-section {
+            display: none;
+        }
+        
+        .results-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .improvement-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+            text-align: center;
+        }
+        
+        .improvement-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--secondary);
+            margin: 1rem 0;
+        }
+        
+        .code-section {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .code-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .code-block {
+            background: var(--bg-primary);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+            color: var(--text-primary);
+            white-space: pre-wrap;
+            overflow-x: auto;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .download-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+        
+        .download-btn {
+            flex: 1;
+            background: transparent;
+            color: var(--primary);
+            border: 1px solid var(--primary);
+            padding: 1rem 2rem;
+            border-radius: var(--border-radius);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        
+        .download-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+        
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--glass-border);
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error-message {
+            display: none;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #ef4444;
+            padding: 1rem;
+            border-radius: var(--border-radius);
+            margin: 1rem 0;
+        }
+        
+        .back-btn {
+            position: fixed;
+            top: 100px;
+            left: 2rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            color: var(--text-primary);
+            padding: 0.75rem;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .back-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+        
+        @media (max-width: 768px) {
+            .janitor-container {
+                padding: 1rem;
+                padding-top: 100px;
+            }
+            
+            .analysis-section, .results-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .download-actions {
+                flex-direction: column;
+            }
+            
+            .back-btn {
+                left: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Particle Canvas Background -->
+    <canvas id="particle-canvas"></canvas>
+    
+    <!-- Page Overlay -->
+    <div id="page-overlay"></div>
+    
+    <!-- Back Button -->
+    <a href="/" class="back-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+        </svg>
+    </a>
+    
+    <!-- Main Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <h1>Data Janitor</h1>
+                <span class="brand-subtitle">AI-Powered Data Cleaning</span>
+            </div>
+            <div class="nav-menu">
+                <a href="/" class="nav-link">Home</a>
+                <a href="#tools" class="nav-link">Tools</a>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="janitor-container">
+        <!-- Header -->
+        <div class="janitor-header">
+            <h1 class="janitor-title">Data Janitor</h1>
+            <p class="janitor-subtitle">
+                Upload your CSV, Excel, or JSON files and get AI-powered cleaning suggestions with ready-to-use pandas code
+            </p>
+        </div>
+        
+        <!-- Upload Section -->
+        <div class="upload-section" id="upload-section">
+            <div class="upload-icon">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-4-4-4 4M13 2v12"/>
+                </svg>
+            </div>
+            <div class="upload-text">Drop your data file here</div>
+            <div class="upload-hint">Supports CSV, Excel (.xlsx, .xls), and JSON files up to 10MB</div>
+            <button class="upload-btn" onclick="document.getElementById('file-input').click()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-4-4-4 4M13 2v12"/>
+                </svg>
+                <span>Choose File</span>
+            </button>
+            <input type="file" id="file-input" class="file-input" accept=".csv,.xlsx,.xls,.json">
+        </div>
+        
+        <!-- Loading -->
+        <div class="loading" id="loading">
+            <div class="loading-spinner"></div>
+            <p>Analyzing your data with AI...</p>
+        </div>
+        
+        <!-- Error Message -->
+        <div class="error-message" id="error-message"></div>
+        
+        <!-- Analysis Section -->
+        <div class="analysis-section" id="analysis-section">
+            <div class="analysis-card">
+                <h3>Data Quality Analysis</h3>
+                <div class="quality-score" id="quality-score">--</div>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-value" id="total-rows">--</div>
+                        <div class="stat-label">Total Rows</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="total-columns">--</div>
+                        <div class="stat-label">Columns</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="missing-data">--%</div>
+                        <div class="stat-label">Missing Data</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="duplicates">--</div>
+                        <div class="stat-label">Duplicates</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="analysis-card">
+                <h3>AI Recommendations</h3>
+                <ul class="recommendations-list" id="recommendations-list">
+                    <!-- AI recommendations will be populated here -->
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Cleaning Options -->
+        <div class="cleaning-options" id="cleaning-options">
+            <h3 style="color: var(--primary); margin-bottom: 1.5rem;">Cleaning Options</h3>
+            
+            <div class="option-group">
+                <h4>Missing Data</h4>
+                <div class="checkbox-group">
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="handle-missing">
+                        <label for="handle-missing">Handle Missing Values</label>
+                    </div>
+                </div>
+                <div class="checkbox-group" style="margin-top: 0.5rem;">
+                    <div class="checkbox-item">
+                        <input type="radio" name="missing-strategy" value="drop_rows" id="drop-rows">
+                        <label for="drop-rows">Remove rows with missing data</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="radio" name="missing-strategy" value="fill_smart" id="fill-smart" checked>
+                        <label for="fill-smart">Smart fill (median/mode)</label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="option-group">
+                <h4>Data Quality</h4>
+                <div class="checkbox-group">
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="remove-duplicates">
+                        <label for="remove-duplicates">Remove Duplicate Rows</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="remove-outliers">
+                        <label for="remove-outliers">Remove Outliers (IQR method)</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="optimize-dtypes" checked>
+                        <label for="optimize-dtypes">Optimize Data Types</label>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="clean-btn" id="clean-btn" onclick="cleanData()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                </svg>
+                Clean My Data
+            </button>
+        </div>
+        
+        <!-- Results Section -->
+        <div class="results-section" id="results-section">
+            <div class="results-grid">
+                <div class="improvement-card">
+                    <h3>Quality Improvement</h3>
+                    <div class="improvement-value" id="improvement-value">+0%</div>
+                    <p>Data quality score increased</p>
+                </div>
+                
+                <div class="improvement-card">
+                    <h3>Cleaning Summary</h3>
+                    <ul id="cleaning-summary" style="text-align: left; margin-top: 1rem;">
+                        <!-- Cleaning summary will be populated here -->
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Generated Code -->
+            <div class="code-section">
+                <div class="code-header">
+                    <h3>Generated Python Code</h3>
+                    <button class="upload-btn" onclick="copyCode()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                        </svg>
+                        Copy Code
+                    </button>
+                </div>
+                <div class="code-block" id="generated-code">
+                    # Your Python cleaning code will appear here
+                </div>
+            </div>
+            
+            <!-- Download Actions -->
+            <div class="download-actions">
+                <a href="#" class="download-btn" id="download-data-btn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                    </svg>
+                    Download Cleaned Data
+                </a>
+                <a href="#" class="download-btn" id="download-script-btn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8"/>
+                    </svg>
+                    Download Python Script
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Scripts -->
+    <script>
+        {% include 'tools/scripts.js' %}
+        
+        // Data Janitor specific JavaScript
+        let currentJobId = null;
+        
+        // File upload handling
+        const fileInput = document.getElementById('file-input');
+        const uploadSection = document.getElementById('upload-section');
+        const loadingSection = document.getElementById('loading');
+        const errorMessage = document.getElementById('error-message');
+        const analysisSection = document.getElementById('analysis-section');
+        const cleaningOptions = document.getElementById('cleaning-options');
+        const resultsSection = document.getElementById('results-section');
+        
+        // Drag and drop
+        uploadSection.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadSection.classList.add('drag-over');
+        });
+        
+        uploadSection.addEventListener('dragleave', () => {
+            uploadSection.classList.remove('drag-over');
+        });
+        
+        uploadSection.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadSection.classList.remove('drag-over');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileUpload(files[0]);
+            }
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileUpload(e.target.files[0]);
+            }
+        });
+        
+        function handleFileUpload(file) {
+            // Hide previous results
+            hideAllSections();
+            showLoading();
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            fetch('/data-janitor/upload-analyze/', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    currentJobId = data.job_id;
+                    displayAnalysis(data);
+                    showAnalysisSection();
+                    showCleaningOptions();
+                    setRecommendedOptions(data.ai_recommendations);
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                showError('Upload failed: ' + error.message);
+            });
+        }
+        
+        function displayAnalysis(data) {
+            const analysis = data.analysis;
+            const qualityScore = analysis.quality_score;
+            
+            // Update quality score
+            const qualityElement = document.getElementById('quality-score');
+            qualityElement.textContent = qualityScore;
+            
+            if (qualityScore >= 80) {
+                qualityElement.className = 'quality-score quality-excellent';
+            } else if (qualityScore >= 60) {
+                qualityElement.className = 'quality-score quality-good';
+            } else if (qualityScore >= 40) {
+                qualityElement.className = 'quality-score quality-fair';
+            } else {
+                qualityElement.className = 'quality-score quality-poor';
+            }
+            
+            // Update stats
+            document.getElementById('total-rows').textContent = analysis.basic_info.total_rows.toLocaleString();
+            document.getElementById('total-columns').textContent = analysis.basic_info.total_columns;
+            
+            const avgMissing = Object.values(analysis.missing_data).reduce((sum, col) => sum + col.percentage, 0) / Object.keys(analysis.missing_data).length;
+            document.getElementById('missing-data').textContent = avgMissing.toFixed(1) + '%';
+            document.getElementById('duplicates').textContent = analysis.basic_info.duplicated_rows;
+            
+            // Update recommendations
+            const recommendationsList = document.getElementById('recommendations-list');
+            recommendationsList.innerHTML = '';
+            
+            data.ai_recommendations.priority_actions.forEach(action => {
+                const li = document.createElement('li');
+                li.className = 'recommendation-item';
+                li.innerHTML = `
+                    <svg class="recommendation-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 12l2 2 4-4M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9 9 4.03 9 9z"/>
+                    </svg>
+                    <span>${action.reason}</span>
+                `;
+                recommendationsList.appendChild(li);
+            });
+        }
+        
+        function setRecommendedOptions(recommendations) {
+            const strategy = recommendations.cleaning_strategy;
+            
+            document.getElementById('handle-missing').checked = strategy.handle_missing;
+            document.getElementById('remove-duplicates').checked = strategy.remove_duplicates;
+            document.getElementById('remove-outliers').checked = strategy.remove_outliers;
+            document.getElementById('optimize-dtypes').checked = strategy.optimize_dtypes;
+            
+            if (strategy.missing_strategy === 'drop_rows') {
+                document.getElementById('drop-rows').checked = true;
+            } else {
+                document.getElementById('fill-smart').checked = true;
+            }
+        }
+        
+        function cleanData() {
+            if (!currentJobId) return;
+            
+            showLoading();
+            
+            const cleaningOptions = {
+                handle_missing: document.getElementById('handle-missing').checked,
+                missing_strategy: document.querySelector('input[name="missing-strategy"]:checked').value,
+                remove_duplicates: document.getElementById('remove-duplicates').checked,
+                remove_outliers: document.getElementById('remove-outliers').checked,
+                optimize_dtypes: document.getElementById('optimize-dtypes').checked
+            };
+            
+            fetch('/data-janitor/clean-data/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    job_id: currentJobId,
+                    cleaning_options: cleaningOptions
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    displayResults(data);
+                    showResultsSection();
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                showError('Cleaning failed: ' + error.message);
+            });
+        }
+        
+        function displayResults(data) {
+            // Update improvement
+            const improvement = data.improvement.improvement_pct;
+            document.getElementById('improvement-value').textContent = '+' + improvement + '%';
+            
+            // Update summary
+            const summaryList = document.getElementById('cleaning-summary');
+            summaryList.innerHTML = '';
+            data.cleaning_summary.forEach(item => {
+                const li = document.createElement('li');
+                li.textContent = item;
+                summaryList.appendChild(li);
+            });
+            
+            // Fetch and display the generated code
+            fetch(`/data-janitor/download-script/${currentJobId}/`)
+                .then(response => response.text())
+                .then(code => {
+                    document.getElementById('generated-code').textContent = code;
+                })
+                .catch(error => {
+                    document.getElementById('generated-code').textContent = 
+                        "# Generated Python code\n" +
+                        "import pandas as pd\nimport numpy as np\n\n" +
+                        "# Cleaning operations applied based on your selections\n" +
+                        "# Download the script to see the complete code";
+                });
+            
+            // Update download links
+            document.getElementById('download-data-btn').href = `/data-janitor/download-cleaned/${currentJobId}/`;
+            document.getElementById('download-script-btn').href = `/data-janitor/download-script/${currentJobId}/`;
+        }
+        
+        function hideAllSections() {
+            analysisSection.style.display = 'none';
+            cleaningOptions.style.display = 'none';
+            resultsSection.style.display = 'none';
+            errorMessage.style.display = 'none';
+        }
+        
+        function showLoading() {
+            loadingSection.style.display = 'block';
+        }
+        
+        function hideLoading() {
+            loadingSection.style.display = 'none';
+        }
+        
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+        }
+        
+        function showAnalysisSection() {
+            analysisSection.style.display = 'grid';
+        }
+        
+        function showCleaningOptions() {
+            cleaningOptions.style.display = 'block';
+        }
+        
+        function showResultsSection() {
+            resultsSection.style.display = 'block';
+        }
+        
+        function copyCode() {
+            const codeBlock = document.getElementById('generated-code');
+            navigator.clipboard.writeText(codeBlock.textContent).then(() => {
+                // Show success feedback
+                const button = event.target.closest('button');
+                const originalText = button.innerHTML;
+                button.innerHTML = `
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 6L9 17l-5-5"/>
+                    </svg>
+                    Copied!
+                `;
+                setTimeout(() => {
+                    button.innerHTML = originalText;
+                }, 2000);
+            });
+        }
+    </script>
+</body>
+</html>

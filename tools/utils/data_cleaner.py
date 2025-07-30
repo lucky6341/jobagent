@@ -1,0 +1,321 @@
+import pandas as pd
+import numpy as np
+from typing import Dict, Any, Tuple, List
+import json
+import io
+
+class DataCleaner:
+    def __init__(self, file_path: str = None, df: pd.DataFrame = None):
+        self.file_path = file_path
+        self.df = df
+        self.original_shape = None
+        self.cleaning_steps = []
+        
+    def load_data(self) -> bool:
+        """Load data from file"""
+        try:
+            if self.file_path.lower().endswith('.csv'):
+                self.df = pd.read_csv(self.file_path)
+            elif self.file_path.lower().endswith(('.xlsx', '.xls')):
+                self.df = pd.read_excel(self.file_path)
+            elif self.file_path.lower().endswith('.json'):
+                self.df = pd.read_json(self.file_path)
+            else:
+                return False
+            
+            self.original_shape = self.df.shape
+            return True
+        except Exception as e:
+            print(f"Error loading data: {e}")
+            return False
+    
+    def analyze_data_quality(self) -> Dict[str, Any]:
+        """Comprehensive data quality analysis"""
+        if self.df is None:
+            return {}
+        
+        analysis = {
+            'basic_info': {
+                'total_rows': len(self.df),
+                'total_columns': len(self.df.columns),
+                'memory_usage_mb': round(self.df.memory_usage(deep=True).sum() / 1024 / 1024, 2),
+                'duplicated_rows': int(self.df.duplicated().sum()),
+                'duplicate_percentage': round(self.df.duplicated().sum() / len(self.df) * 100, 2)
+            },
+            'missing_data': {},
+            'data_types': {},
+            'column_analysis': {},
+            'quality_score': 0
+        }
+        
+        # Missing data analysis
+        missing_counts = self.df.isnull().sum()
+        missing_percentages = (missing_counts / len(self.df) * 100).round(2)
+        
+        for col in self.df.columns:
+            analysis['missing_data'][col] = {
+                'count': int(missing_counts[col]),
+                'percentage': float(missing_percentages[col])
+            }
+        
+        # Data types
+        analysis['data_types'] = {col: str(dtype) for col, dtype in self.df.dtypes.items()}
+        
+        # Column-wise analysis
+        for col in self.df.columns:
+            col_analysis = {
+                'unique_values': int(self.df[col].nunique()),
+                'unique_percentage': round(self.df[col].nunique() / len(self.df) * 100, 2),
+                'most_frequent': str(self.df[col].mode().iloc[0]) if not self.df[col].mode().empty else None,
+                'data_type': str(self.df[col].dtype)
+            }
+            
+            # Numeric column analysis
+            if pd.api.types.is_numeric_dtype(self.df[col]):
+                col_analysis.update({
+                    'mean': float(self.df[col].mean()) if not self.df[col].isna().all() else None,
+                    'std': float(self.df[col].std()) if not self.df[col].isna().all() else None,
+                    'min': float(self.df[col].min()) if not self.df[col].isna().all() else None,
+                    'max': float(self.df[col].max()) if not self.df[col].isna().all() else None,
+                    'outliers_count': self._count_outliers_iqr(self.df[col]),
+                    'zero_values': int((self.df[col] == 0).sum())
+                })
+            
+            # String column analysis
+            elif pd.api.types.is_string_dtype(self.df[col]) or self.df[col].dtype == 'object':
+                col_analysis.update({
+                    'avg_length': float(self.df[col].astype(str).str.len().mean()) if not self.df[col].isna().all() else None,
+                    'empty_strings': int((self.df[col] == '').sum()),
+                    'potential_categories': self.df[col].nunique() < len(self.df) * 0.5
+                })
+            
+            analysis['column_analysis'][col] = col_analysis
+        
+        # Calculate overall quality score
+        analysis['quality_score'] = self._calculate_quality_score(analysis)
+        
+        return analysis
+    
+    def _count_outliers_iqr(self, series: pd.Series) -> int:
+        """Count outliers using IQR method"""
+        if not pd.api.types.is_numeric_dtype(series) or series.isna().all():
+            return 0
+        
+        Q1 = series.quantile(0.25)
+        Q3 = series.quantile(0.75)
+        IQR = Q3 - Q1
+        lower_bound = Q1 - 1.5 * IQR
+        upper_bound = Q3 + 1.5 * IQR
+        
+        outliers = series[(series < lower_bound) | (series > upper_bound)]
+        return len(outliers)
+    
+    def _calculate_quality_score(self, analysis: Dict) -> float:
+        """Calculate overall data quality score (0-100)"""
+        score = 100.0
+        
+        # Penalize missing data
+        total_missing_pct = sum([col['percentage'] for col in analysis['missing_data'].values()]) / len(analysis['missing_data'])
+        score -= total_missing_pct * 0.5
+        
+        # Penalize duplicates
+        score -= analysis['basic_info']['duplicate_percentage'] * 0.3
+        
+        # Penalize columns with too many outliers
+        outlier_penalty = 0
+        numeric_cols = 0
+        for col_data in analysis['column_analysis'].values():
+            if 'outliers_count' in col_data:
+                numeric_cols += 1
+                outlier_pct = col_data['outliers_count'] / analysis['basic_info']['total_rows'] * 100
+                if outlier_pct > 5:  # More than 5% outliers
+                    outlier_penalty += outlier_pct * 0.1
+        
+        if numeric_cols > 0:
+            score -= outlier_penalty / numeric_cols
+        
+        return max(0, round(score, 1))
+    
+    def get_cleaning_recommendations(self, analysis: Dict) -> Dict[str, Any]:
+        """Get AI-powered cleaning recommendations"""
+        recommendations = {
+            'priority_issues': [],
+            'recommended_actions': {},
+            'estimated_impact': {}
+        }
+        
+        # Missing data recommendations
+        for col, data in analysis['missing_data'].items():
+            if data['percentage'] > 50:
+                recommendations['priority_issues'].append(f"Column '{col}' has {data['percentage']:.1f}% missing values - consider dropping")
+                recommendations['recommended_actions'][col] = 'drop_column'
+            elif data['percentage'] > 20:
+                recommendations['priority_issues'].append(f"Column '{col}' has {data['percentage']:.1f}% missing values - needs imputation")
+                col_type = analysis['data_types'][col]
+                if 'int' in col_type or 'float' in col_type:
+                    recommendations['recommended_actions'][col] = 'fill_median'
+                else:
+                    recommendations['recommended_actions'][col] = 'fill_mode'
+        
+        # Duplicate recommendations
+        if analysis['basic_info']['duplicate_percentage'] > 1:
+            recommendations['priority_issues'].append(f"{analysis['basic_info']['duplicated_rows']} duplicate rows found")
+            recommendations['recommended_actions']['duplicates'] = 'remove'
+        
+        # Outlier recommendations
+        for col, col_data in analysis['column_analysis'].items():
+            if 'outliers_count' in col_data and col_data['outliers_count'] > 0:
+                outlier_pct = col_data['outliers_count'] / analysis['basic_info']['total_rows'] * 100
+                if outlier_pct > 5:
+                    recommendations['priority_issues'].append(f"Column '{col}' has {outlier_pct:.1f}% outliers")
+                    recommendations['recommended_actions'][f"{col}_outliers"] = 'remove_iqr'
+        
+        return recommendations
+    
+    def clean_data(self, cleaning_options: Dict[str, Any]) -> Tuple[pd.DataFrame, str, List[str]]:
+        """Apply cleaning operations and generate Python code"""
+        if self.df is None:
+            return None, "", []
+        
+        cleaned_df = self.df.copy()
+        code_lines = [
+            "import pandas as pd",
+            "import numpy as np",
+            "",
+            "# Load your data",
+            "df = pd.read_csv('your_file.csv')  # Adjust based on your file type",
+            ""
+        ]
+        
+        cleaning_summary = []
+        
+        # Handle missing values
+        if cleaning_options.get('handle_missing', False):
+            missing_strategy = cleaning_options.get('missing_strategy', 'drop_rows')
+            
+            if missing_strategy == 'drop_rows':
+                before_rows = len(cleaned_df)
+                cleaned_df = cleaned_df.dropna()
+                after_rows = len(cleaned_df)
+                rows_removed = before_rows - after_rows
+                
+                if rows_removed > 0:
+                    code_lines.extend([
+                        "# Remove rows with missing values",
+                        "df = df.dropna()",
+                        ""
+                    ])
+                    cleaning_summary.append(f"Removed {rows_removed} rows with missing values")
+            
+            elif missing_strategy == 'fill_smart':
+                for col in cleaned_df.columns:
+                    if cleaned_df[col].isnull().any():
+                        if pd.api.types.is_numeric_dtype(cleaned_df[col]):
+                            fill_value = cleaned_df[col].median()
+                            cleaned_df.loc[:, col] = cleaned_df[col].fillna(fill_value)
+                            code_lines.extend([
+                                f"# Fill missing values in '{col}' with median",
+                                f"df['{col}'].fillna(df['{col}'].median(), inplace=True)",
+                                ""
+                            ])
+                        else:
+                            fill_value = cleaned_df[col].mode().iloc[0] if not cleaned_df[col].mode().empty else 'Unknown'
+                            cleaned_df.loc[:, col] = cleaned_df[col].fillna(fill_value)
+                            code_lines.extend([
+                                f"# Fill missing values in '{col}' with mode",
+                                f"df['{col}'].fillna(df['{col}'].mode().iloc[0], inplace=True)",
+                                ""
+                            ])
+                        
+                        missing_count = self.df[col].isnull().sum()
+                        cleaning_summary.append(f"Filled {missing_count} missing values in '{col}'")
+        
+        # Handle duplicates
+        if cleaning_options.get('remove_duplicates', False):
+            before_rows = len(cleaned_df)
+            cleaned_df = cleaned_df.drop_duplicates()
+            after_rows = len(cleaned_df)
+            duplicates_removed = before_rows - after_rows
+            
+            if duplicates_removed > 0:
+                code_lines.extend([
+                    "# Remove duplicate rows",
+                    "df = df.drop_duplicates()",
+                    ""
+                ])
+                cleaning_summary.append(f"Removed {duplicates_removed} duplicate rows")
+        
+        # Handle outliers
+        if cleaning_options.get('remove_outliers', False):
+            numeric_cols = cleaned_df.select_dtypes(include=[np.number]).columns
+            total_outliers_removed = 0
+            
+            for col in numeric_cols:
+                before_rows = len(cleaned_df)
+                Q1 = cleaned_df[col].quantile(0.25)
+                Q3 = cleaned_df[col].quantile(0.75)
+                IQR = Q3 - Q1
+                lower_bound = Q1 - 1.5 * IQR
+                upper_bound = Q3 + 1.5 * IQR
+                
+                cleaned_df = cleaned_df[(cleaned_df[col] >= lower_bound) & (cleaned_df[col] <= upper_bound)]
+                after_rows = len(cleaned_df)
+                outliers_removed = before_rows - after_rows
+                
+                if outliers_removed > 0:
+                    total_outliers_removed += outliers_removed
+                    code_lines.extend([
+                        f"# Remove outliers from '{col}' using IQR method",
+                        f"Q1 = df['{col}'].quantile(0.25)",
+                        f"Q3 = df['{col}'].quantile(0.75)",
+                        f"IQR = Q3 - Q1",
+                        f"lower_bound = Q1 - 1.5 * IQR",
+                        f"upper_bound = Q3 + 1.5 * IQR",
+                        f"df = df[(df['{col}'] >= lower_bound) & (df['{col}'] <= upper_bound)]",
+                        ""
+                    ])
+            
+            if total_outliers_removed > 0:
+                cleaning_summary.append(f"Removed {total_outliers_removed} outlier rows")
+        
+        # Data type optimization
+        if cleaning_options.get('optimize_dtypes', False):
+            original_memory = cleaned_df.memory_usage(deep=True).sum()
+            
+            for col in cleaned_df.columns:
+                if pd.api.types.is_integer_dtype(cleaned_df[col]):
+                    if cleaned_df[col].min() >= 0:
+                        if cleaned_df[col].max() <= 255:
+                            cleaned_df[col] = cleaned_df[col].astype('uint8')
+                            code_lines.append(f"df['{col}'] = df['{col}'].astype('uint8')")
+                        elif cleaned_df[col].max() <= 65535:
+                            cleaned_df[col] = cleaned_df[col].astype('uint16')
+                            code_lines.append(f"df['{col}'] = df['{col}'].astype('uint16')")
+                        elif cleaned_df[col].max() <= 4294967295:
+                            cleaned_df[col] = cleaned_df[col].astype('uint32')
+                            code_lines.append(f"df['{col}'] = df['{col}'].astype('uint32')")
+                    else:
+                        if cleaned_df[col].min() >= -128 and cleaned_df[col].max() <= 127:
+                            cleaned_df[col] = cleaned_df[col].astype('int8')
+                            code_lines.append(f"df['{col}'] = df['{col}'].astype('int8')")
+                        elif cleaned_df[col].min() >= -32768 and cleaned_df[col].max() <= 32767:
+                            cleaned_df[col] = cleaned_df[col].astype('int16')
+                            code_lines.append(f"df['{col}'] = df['{col}'].astype('int16')")
+            
+            new_memory = cleaned_df.memory_usage(deep=True).sum()
+            memory_saved = original_memory - new_memory
+            if memory_saved > 0:
+                cleaning_summary.append(f"Optimized data types, saved {memory_saved / 1024 / 1024:.2f} MB")
+                code_lines.append("")
+        
+        # Add final export code
+        code_lines.extend([
+            "# Export cleaned data",
+            "df.to_csv('cleaned_data.csv', index=False)",
+            "",
+            "print(f'Cleaning completed!')",
+            f"print(f'Original shape: {self.original_shape}')",
+            "print(f'Cleaned shape: {df.shape}')",
+        ])
+        
+        return cleaned_df, '\n'.join(code_lines), cleaning_summary

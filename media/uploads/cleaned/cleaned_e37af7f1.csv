@@ -1,0 +1,11 @@
+name,age,salary,department,email,join_date
+John Doe,25.0,50000,Engineering,john@company.com,2023-01-15
+Jane Smith,30.0,60000,Marketing,bob@company.com,2022-05-20
+Bob Johnson,35.0,75000,Engineering,bob@company.com,2021-08-10
+Alice Brown,28.0,55000,HR,alice@company.com,2023-03-01
+Charlie Wilson,30.0,60000,Marketing,charlie@company.com,2022-11-15
+David Lee,30.0,70000,Engineering,david@company.com,2020-12-05
+Emma Davis,32.0,65000,HR,bob@company.com,2022-07-18
+Frank Miller,29.0,58000,Marketing,frank@company.com,2023-02-10
+Grace Taylor,27.0,52000,Engineering,grace@company.com,2023-04-12
+Henry Moore,31.0,63000,HR,henry@company.com,2022-09-30
