@@ -131,11 +131,11 @@ class DataCleaner:
         
         analysis = {
             'basic_info': {
-                'total_rows': len(self.df),
-                'total_columns': len(self.df.columns),
-                'memory_usage_mb': round(self.df.memory_usage(deep=True).sum() / 1024 / 1024, 2),
+                'total_rows': int(len(self.df)),
+                'total_columns': int(len(self.df.columns)),
+                'memory_usage_mb': float(round(self.df.memory_usage(deep=True).sum() / 1024 / 1024, 2)),
                 'duplicated_rows': int(self.df.duplicated().sum()),
-                'duplicate_percentage': round(self.df.duplicated().sum() / len(self.df) * 100, 2)
+                'duplicate_percentage': float(round(self.df.duplicated().sum() / len(self.df) * 100, 2))
             },
             'missing_data': {},
             'data_types': {},
@@ -176,7 +176,7 @@ class DataCleaner:
         for col in self.df.columns:
             col_analysis = {
                 'unique_values': int(self.df[col].nunique()),
-                'unique_percentage': round(self.df[col].nunique() / len(self.df) * 100, 2),
+                'unique_percentage': float(round(self.df[col].nunique() / len(self.df) * 100, 2)),
                 'most_frequent': str(self.df[col].mode().iloc[0]) if not self.df[col].mode().empty else None,
                 'data_type': str(self.df[col].dtype)
             }
@@ -205,16 +205,25 @@ class DataCleaner:
                         'min': None,
                         'max': None,
                         'outliers_count': 0,
-                    'zero_values': int((self.df[col] == 0).sum())
-                })
+                        'zero_values': 0
+                    })
             
             # String column analysis
             elif pd.api.types.is_string_dtype(self.df[col]) or self.df[col].dtype == 'object':
-                col_analysis.update({
-                    'avg_length': float(self.df[col].astype(str).str.len().mean()) if not self.df[col].isna().all() else None,
-                    'empty_strings': int((self.df[col] == '').sum()),
-                    'potential_categories': self.df[col].nunique() < len(self.df) * 0.5
-                })
+                try:
+                    avg_length = self.df[col].astype(str).str.len().mean()
+                    col_analysis.update({
+                        'avg_length': float(avg_length) if pd.notna(avg_length) else None,
+                        'empty_strings': int((self.df[col] == '').sum()),
+                        'potential_categories': bool(self.df[col].nunique() < len(self.df) * 0.5)
+                    })
+                except Exception as e:
+                    print(f"Error analyzing string column {col}: {e}")
+                    col_analysis.update({
+                        'avg_length': None,
+                        'empty_strings': 0,
+                        'potential_categories': False
+                    })
             
             analysis['column_analysis'][col] = col_analysis
         
@@ -274,7 +283,7 @@ class DataCleaner:
         if numeric_cols > 0:
             score -= outlier_penalty / numeric_cols
         
-        return max(0, round(score, 1))
+        return float(max(0, round(score, 1)))
     
     def get_cleaning_recommendations(self, analysis: Dict) -> Dict[str, Any]:
         """Get AI-powered cleaning recommendations"""

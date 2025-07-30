@@ -1,0 +1,10 @@
+Full Name ,email, phone number, AGE ,joined_date, city,  purchase amount$,Notes
+ John Doe ,john.doe@@email.com,1234567890,29,2021/04/15,New York,$300.00,Loyal Customer
+jane SMITH,jane_smith@email.com,9876543210,,15-06-2020,los angeles,USD 450,
+Robert,robert@email,0001112222,Thirty-five,03.03.2019,San Francisco,399.99$,n/a
+Emily Davis,emily.davis@email.com,9998887777,28,2022-12-01,,$250,paid in full
+Chris O'Neil,chris.oneil@email.com,,45,2023.01.10,Chicago,,New user
+John Doe,john.doe@email.com,1234567890,29,2021-04-15,New York,$300,Repeat customer
+  Anna-Marie ,anna marie@email.com,123-456-7890,,07/07/2023,SAn Jose,$ 510.50,Recently joined
+NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL
+ Mike  Jordan,mike.jordan@email.com,5556667777,31,2020-11-05,Miami,450USD,
