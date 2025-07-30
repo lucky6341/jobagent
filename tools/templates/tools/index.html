@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Data Tools - Professional Data Science Toolkit</title>
+    <meta name="description" content="Professional AI-powered data science tools for data cleaning, feature engineering, ML debugging, SQL translation, and business metrics design.">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Custom Styles -->
+    <style>
+        {% include 'tools/styles.css' %}
+    </style>
+</head>
+<body>
+    <!-- Particle Canvas Background -->
+    <canvas id="particle-canvas"></canvas>
+    
+    <!-- Page Overlay -->
+    <div id="page-overlay"></div>
+    
+    <!-- Main Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <h1>AI Data Tools</h1>
+                <span class="brand-subtitle">Professional Data Science Toolkit</span>
+            </div>
+            <div class="nav-menu">
+                <a href="#tools" class="nav-link">Tools</a>
+                <a href="#features" class="nav-link">Features</a>
+                <a href="#about" class="nav-link">About</a>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-content">
+            <div class="hero-text">
+                <h1 class="hero-title">
+                    AI-Powered <span class="gradient-text">Data Science</span> Toolkit
+                </h1>
+                <p class="hero-description">
+                    Transform your data workflow with intelligent tools for cleaning, feature engineering, 
+                    ML debugging, SQL translation, and business metrics design.
+                </p>
+                <div class="hero-actions">
+                    <a href="#tools" class="btn btn-primary">
+                        <span>Explore Tools</span>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M5 12h14M12 5l7 7-7 7"/>
+                        </svg>
+                    </a>
+                    <a href="#features" class="btn btn-secondary">
+                        <span>Learn More</span>
+                    </a>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <div class="floating-card">
+                    <div class="card-header">
+                        <div class="card-dots">
+                            <span></span><span></span><span></span>
+                        </div>
+                        <span class="card-title">Data Analysis</span>
+                    </div>
+                    <div class="card-content">
+                        <div class="code-line">import pandas as pd</div>
+                        <div class="code-line">df = pd.read_csv('data.csv')</div>
+                        <div class="code-line comment"># AI-generated cleaning</div>
+                        <div class="code-line">df.dropna(inplace=True)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Tools Section -->
+    <section id="tools" class="tools-section">
+        <div class="section-container">
+            <div class="section-header">
+                <h2 class="section-title">AI-Powered Tools</h2>
+                <p class="section-description">
+                    Professional-grade tools designed to accelerate your data science workflow
+                </p>
+            </div>
+            
+            <div class="tools-grid">
+                <!-- Data Janitor Tool -->
+                <div class="tool-card" data-tool="data-janitor">
+                    <div class="tool-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                        </svg>
+                    </div>
+                    <h3 class="tool-title">Data Janitor</h3>
+                    <p class="tool-description">
+                        Upload CSV/Excel files and get AI-generated cleaning suggestions with pandas code
+                    </p>
+                    <div class="tool-features">
+                        <span class="feature-tag">File Upload</span>
+                        <span class="feature-tag">Pandas Code</span>
+                        <span class="feature-tag">AI Analysis</span>
+                    </div>
+                    <button class="tool-action-btn">
+                        <span>Try Data Janitor</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M5 12h14M12 5l7 7-7 7"/>
+                        </svg>
+                    </button>
+                </div>
+                
+                <!-- Feature Suggester Tool -->
+                <div class="tool-card" data-tool="feature-suggester">
+                    <div class="tool-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                        </svg>
+                    </div>
+                    <h3 class="tool-title">Feature Suggester</h3>
+                    <p class="tool-description">
+                        Generate domain-specific feature engineering recommendations
+                    </p>
+                    <div class="tool-features">
+                        <span class="feature-tag">ML Features</span>
+                        <span class="feature-tag">Domain Expert</span>
+                        <span class="feature-tag">Best Practices</span>
+                    </div>
+                    <button class="tool-action-btn">
+                        <span>Try Feature Suggester</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M5 12h14M12 5l7 7-7 7"/>
+                        </svg>
+                    </button>
+                </div>
+                
+                <!-- ML Debugger Tool -->
+                <div class="tool-card" data-tool="ml-debugger">
+                    <div class="tool-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0zM12 9v4M12 17h.01"/>
+                        </svg>
+                    </div>
+                    <h3 class="tool-title">ML Performance Debugger</h3>
+                    <p class="tool-description">
+                        Diagnose machine learning model performance issues
+                    </p>
+                    <div class="tool-features">
+                        <span class="feature-tag">Model Debug</span>
+                        <span class="feature-tag">Performance</span>
+                        <span class="feature-tag">Optimization</span>
+                    </div>
+                    <button class="tool-action-btn">
+                        <span>Try ML Debugger</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M5 12h14M12 5l7 7-7 7"/>
+                        </svg>
+                    </button>
+                </div>
+                
+                <!-- SQL Translator Tool -->
+                <div class="tool-card" data-tool="sql-translator">
+                    <div class="tool-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M4 7V4a1 1 0 011-1h2M4 17v3a1 1 0 001 1h2m8-20h2a1 1 0 011 1v3m0 10v3a1 1 0 01-1 1h-2M9 12l2 2 4-4"/>
+                        </svg>
+                    </div>
+                    <h3 class="tool-title">SQL Translator</h3>
+                    <p class="tool-description">
+                        Convert SQL queries between different database dialects
+                    </p>
+                    <div class="tool-features">
+                        <span class="feature-tag">Multi-DB</span>
+                        <span class="feature-tag">SQL Convert</span>
+                        <span class="feature-tag">Syntax Check</span>
+                    </div>
+                    <button class="tool-action-btn">
+                        <span>Try SQL Translator</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M5 12h14M12 5l7 7-7 7"/>
+                        </svg>
+                    </button>
+                </div>
+                
+                <!-- Business Metrics Designer Tool -->
+                <div class="tool-card" data-tool="metrics-designer">
+                    <div class="tool-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M16 4v12l-4-2-4 2V4M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                    </div>
+                    <h3 class="tool-title">Business Metrics Designer</h3>
+                    <p class="tool-description">
+                        Create KPI definitions and SQL queries based on business goals
+                    </p>
+                    <div class="tool-features">
+                        <span class="feature-tag">KPI Design</span>
+                        <span class="feature-tag">Business Logic</span>
+                        <span class="feature-tag">SQL Generation</span>
+                    </div>
+                    <button class="tool-action-btn">
+                        <span>Try Metrics Designer</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M5 12h14M12 5l7 7-7 7"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Features Section -->
+    <section id="features" class="features-section">
+        <div class="section-container">
+            <div class="section-header">
+                <h2 class="section-title">Why Choose AI Data Tools?</h2>
+                <p class="section-description">
+                    Built by data scientists, for data scientists
+                </p>
+            </div>
+            
+            <div class="features-grid">
+                <div class="feature-item">
+                    <div class="feature-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+                        </svg>
+                    </div>
+                    <h3>Lightning Fast</h3>
+                    <p>Get instant AI-powered suggestions and code generation</p>
+                </div>
+                
+                <div class="feature-item">
+                    <div class="feature-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        </svg>
+                    </div>
+                    <h3>Enterprise Ready</h3>
+                    <p>Professional-grade tools designed for production use</p>
+                </div>
+                
+                <div class="feature-item">
+                    <div class="feature-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 7a4 4 0 108 0 4 4 0 00-8 0zM22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>
+                        </svg>
+                    </div>
+                    <h3>No Setup Required</h3>
+                    <p>Jump right in - no authentication or configuration needed</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <h3>AI Data Tools</h3>
+                    <p>Professional data science toolkit powered by AI</p>
+                </div>
+                <div class="footer-links">
+                    <a href="#tools">Tools</a>
+                    <a href="#features">Features</a>
+                    <a href="#about">About</a>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2025 AI Data Tools. Built for data scientists, by data scientists.</p>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- Scripts -->
+    <script>
+        {% include 'tools/scripts.js' %}
+    </script>
+</body>
+</html>
