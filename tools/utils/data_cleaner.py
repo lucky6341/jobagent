@@ -13,24 +13,58 @@ class DataCleaner:
         self.cleaning_steps = []
         
     def load_data(self) -> bool:
-        """Load data from file with encoding detection"""
+        """Load data from file with encoding detection and robust parsing"""
         try:
             if self.file_path.lower().endswith('.csv'):
                 # Detect encoding for CSV files
                 encoding = self._detect_encoding(self.file_path)
-                try:
-                    self.df = pd.read_csv(self.file_path, encoding=encoding)
-                except UnicodeDecodeError:
-                    # Fallback encodings
-                    for fallback_encoding in ['latin-1', 'iso-8859-1', 'cp1252']:
-                        try:
-                            self.df = pd.read_csv(self.file_path, encoding=fallback_encoding)
-                            print(f"Successfully loaded with {fallback_encoding} encoding")
+                
+                # Try multiple parsing strategies for messy CSV files
+                parsing_strategies = [
+                    # Strategy 1: Standard parsing
+                    {'encoding': encoding},
+                    # Strategy 2: Skip bad lines and handle errors
+                    {'encoding': encoding, 'on_bad_lines': 'skip', 'skipinitialspace': True},
+                    # Strategy 3: More flexible parsing
+                    {'encoding': encoding, 'on_bad_lines': 'skip', 'skipinitialspace': True, 'quoting': 1},
+                    # Strategy 4: Handle irregular whitespace
+                    {'encoding': encoding, 'sep': ',', 'skipinitialspace': True, 'skip_blank_lines': True}
+                ]
+                
+                # Try fallback encodings if primary fails
+                fallback_encodings = ['latin-1', 'iso-8859-1', 'cp1252', 'utf-8-sig']
+                
+                success = False
+                for strategy in parsing_strategies:
+                    try:
+                        self.df = pd.read_csv(self.file_path, **strategy)
+                        print(f"Successfully loaded with strategy: {strategy}")
+                        success = True
+                        break
+                    except (UnicodeDecodeError, pd.errors.EmptyDataError):
+                        continue
+                    except Exception as e:
+                        print(f"Strategy {strategy} failed: {e}")
+                        continue
+                
+                # If all strategies failed, try fallback encodings
+                if not success:
+                    for fallback_encoding in fallback_encodings:
+                        for strategy in parsing_strategies:
+                            try:
+                                strategy_with_encoding = strategy.copy()
+                                strategy_with_encoding['encoding'] = fallback_encoding
+                                self.df = pd.read_csv(self.file_path, **strategy_with_encoding)
+                                print(f"Successfully loaded with {fallback_encoding} encoding and strategy: {strategy}")
+                                success = True
+                                break
+                            except Exception:
+                                continue
+                        if success:
                             break
-                        except UnicodeDecodeError:
-                            continue
-                    else:
-                        raise UnicodeDecodeError("Could not decode file with any encoding")
+                
+                if not success:
+                    raise Exception("Could not parse CSV file with any strategy")
                         
             elif self.file_path.lower().endswith(('.xlsx', '.xls')):
                 self.df = pd.read_excel(self.file_path)
@@ -38,6 +72,9 @@ class DataCleaner:
                 self.df = pd.read_json(self.file_path)
             else:
                 return False
+            
+            # Post-processing cleanup for messy data
+            self._clean_loaded_data()
             
             self.original_shape = self.df.shape
             return True
@@ -64,6 +101,28 @@ class DataCleaner:
         except Exception as e:
             print(f"Encoding detection failed: {e}")
             return 'utf-8'
+    
+    def _clean_loaded_data(self):
+        """Clean up messy data after loading"""
+        if self.df is None:
+            return
+        
+        # Strip whitespace from string columns
+        for col in self.df.columns:
+            if self.df[col].dtype == 'object':
+                self.df[col] = self.df[col].astype(str).str.strip()
+        
+        # Strip whitespace from column names
+        self.df.columns = self.df.columns.str.strip()
+        
+        # Replace common null representations
+        null_values = ['NULL', 'null', 'None', 'none', 'N/A', 'n/a', 'NA', 'na', '', ' ']
+        self.df = self.df.replace(null_values, pd.NA)
+        
+        # Remove completely empty rows
+        self.df = self.df.dropna(how='all')
+        
+        print(f"Data cleaned: {self.df.shape[0]} rows, {self.df.shape[1]} columns")
     
     def analyze_data_quality(self) -> Dict[str, Any]:
         """Comprehensive data quality analysis"""
@@ -108,12 +167,28 @@ class DataCleaner:
             
             # Numeric column analysis
             if pd.api.types.is_numeric_dtype(self.df[col]):
-                col_analysis.update({
-                    'mean': float(self.df[col].mean()) if not self.df[col].isna().all() else None,
-                    'std': float(self.df[col].std()) if not self.df[col].isna().all() else None,
-                    'min': float(self.df[col].min()) if not self.df[col].isna().all() else None,
-                    'max': float(self.df[col].max()) if not self.df[col].isna().all() else None,
-                    'outliers_count': self._count_outliers_iqr(self.df[col]),
+                try:
+                    mean_val = self.df[col].mean()
+                    std_val = self.df[col].std()
+                    min_val = self.df[col].min()
+                    max_val = self.df[col].max()
+                    
+                    col_analysis.update({
+                        'mean': float(mean_val) if pd.notna(mean_val) else None,
+                        'std': float(std_val) if pd.notna(std_val) else None,
+                        'min': float(min_val) if pd.notna(min_val) else None,
+                        'max': float(max_val) if pd.notna(max_val) else None,
+                        'outliers_count': self._count_outliers_iqr(self.df[col]),
+                        'zero_values': int((self.df[col] == 0).sum())
+                    })
+                except Exception as e:
+                    print(f"Error analyzing numeric column {col}: {e}")
+                    col_analysis.update({
+                        'mean': None,
+                        'std': None,
+                        'min': None,
+                        'max': None,
+                        'outliers_count': 0,
                     'zero_values': int((self.df[col] == 0).sum())
                 })
             
