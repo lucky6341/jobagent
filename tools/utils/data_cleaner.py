@@ -648,7 +648,36 @@ class DataCleaner:
             affected_rows = 0
             message = ""
             
-            if fix_action.startswith('fix_email_format'):
+            if fix_action.startswith('fill_missing') or fix_action.startswith('impute'):
+                # Handle missing data imputation
+                # Extract column name from action (e.g., "fill_missing_Stock" -> "Stock")
+                parts = fix_action.split('_')
+                if len(parts) >= 3:
+                    col_name = '_'.join(parts[2:])  # Handle column names with underscores
+                else:
+                    col_name = parameters.get('column', 'unknown')
+                
+                if col_name in result_df.columns:
+                    original_missing = result_df[col_name].isna().sum()
+                    
+                    # Smart imputation based on data type
+                    if result_df[col_name].dtype in ['int64', 'float64']:
+                        # Numeric: use median
+                        fill_value = result_df[col_name].median()
+                        result_df[col_name] = result_df[col_name].fillna(fill_value)
+                        affected_rows = original_missing
+                        message = f"Filled {affected_rows} missing values in '{col_name}' with median ({fill_value:.2f})"
+                    else:
+                        # Categorical: use mode or 'Unknown'
+                        mode_value = result_df[col_name].mode()
+                        fill_value = mode_value.iloc[0] if len(mode_value) > 0 else 'Unknown'
+                        result_df[col_name] = result_df[col_name].fillna(fill_value)
+                        affected_rows = original_missing
+                        message = f"Filled {affected_rows} missing values in '{col_name}' with '{fill_value}'"
+                else:
+                    return {'success': False, 'message': f'Column {col_name} not found'}
+                    
+            elif fix_action.startswith('fix_email_format'):
                 # Fix email formatting issues
                 col_name = parameters.get('column', 'email')
                 if col_name in result_df.columns:
@@ -663,9 +692,20 @@ class DataCleaner:
                     affected_rows = (mask1 | mask2).sum()
                     message = f"Fixed {affected_rows} email addresses"
                     
-            elif fix_action.startswith('standardize_currency'):
+            elif fix_action.startswith('standardize_currency') or 'currency' in fix_action.lower():
                 # Standardize currency formats
-                col_name = parameters.get('column', 'amount')
+                # Extract column name if present in action
+                parts = fix_action.split('_')
+                if len(parts) >= 3:
+                    col_name = '_'.join(parts[2:])
+                else:
+                    col_name = parameters.get('column', 'Price')  # Common currency column names
+                
+                # Try to find currency column if exact match not found
+                if col_name not in result_df.columns:
+                    currency_cols = [col for col in result_df.columns if any(term in col.lower() for term in ['price', 'cost', 'amount', 'value', 'salary'])]
+                    col_name = currency_cols[0] if currency_cols else col_name
+                
                 if col_name in result_df.columns:
                     original_count = result_df[col_name].notna().sum()
                     # Remove currency symbols and convert to numeric
@@ -677,7 +717,7 @@ class DataCleaner:
                     
                     new_count = result_df[col_name].notna().sum()
                     affected_rows = original_count
-                    message = f"Standardized {affected_rows} currency values, {original_count - new_count} failed conversions"
+                    message = f"Standardized {affected_rows} currency values in '{col_name}', {original_count - new_count} failed conversions"
                     
             elif fix_action.startswith('fix_age_format'):
                 # Fix non-numeric age values
@@ -738,6 +778,57 @@ class DataCleaner:
                     
                     affected_rows = (original_series.astype(str) != result_df[col_name]).sum()
                     message = f"Fixed casing in {affected_rows} values"
+                    
+            elif fix_action.startswith('remove_duplicates'):
+                # Remove duplicate rows
+                original_count = len(result_df)
+                result_df = result_df.drop_duplicates()
+                affected_rows = original_count - len(result_df)
+                message = f"Removed {affected_rows} duplicate rows"
+                
+            elif fix_action.startswith('remove_outliers'):
+                # Remove outliers using IQR method
+                numeric_cols = result_df.select_dtypes(include=[np.number]).columns
+                original_count = len(result_df)
+                
+                for col in numeric_cols:
+                    Q1 = result_df[col].quantile(0.25)
+                    Q3 = result_df[col].quantile(0.75)
+                    IQR = Q3 - Q1
+                    lower_bound = Q1 - 1.5 * IQR
+                    upper_bound = Q3 + 1.5 * IQR
+                    result_df = result_df[(result_df[col] >= lower_bound) & (result_df[col] <= upper_bound)]
+                
+                affected_rows = original_count - len(result_df)
+                message = f"Removed {affected_rows} outlier rows"
+                
+            elif 'standardize' in fix_action.lower() or 'normalize' in fix_action.lower():
+                # Generic standardization - detect column and data type
+                parts = fix_action.split('_')
+                if len(parts) >= 2:
+                    col_name = '_'.join(parts[1:])
+                else:
+                    col_name = parameters.get('column', 'unknown')
+                
+                if col_name in result_df.columns:
+                    original_series = result_df[col_name].copy()
+                    
+                    # Apply appropriate standardization
+                    if result_df[col_name].dtype == 'object':
+                        # Text standardization
+                        result_df[col_name] = (result_df[col_name]
+                                             .astype(str)
+                                             .str.strip()
+                                             .str.title())
+                    else:
+                        # Numeric standardization (if needed)
+                        pass
+                    
+                    affected_rows = (original_series.astype(str) != result_df[col_name].astype(str)).sum()
+                    message = f"Standardized {affected_rows} values in '{col_name}'"
+                else:
+                    message = f"Column '{col_name}' not found for standardization"
+                    affected_rows = 0
                     
             else:
                 return {'success': False, 'message': f'Unknown fix action: {fix_action}'}

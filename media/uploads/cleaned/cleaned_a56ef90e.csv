@@ -1,0 +1,9 @@
+Product ID,Product Name,category,Price,Stock,Launch_Date,Active,Supplier_Email
+101.0,Widget A,Tools,$25.00,100,2021-05-20,yes,sales@widgets.com
+102.0,Widget-B,Tools,USD 30,one hundred,20/06/2021,TRUE,widgets@@sales.com
+103.0,GadgetX,Electronics,45.99$,100,2021.07.01,Y,gadgetx@electronics
+104.0,Gizmo,Electronics,$55,50,07-15-2021,Yes,gizmo@electro.com
+105.0,Thingamajig,Home,60USD,20,2021/08/01,TRUE,info@thing.com
+106.0,GadgetX,Electronics,$45.99,100,2021-07-01,yes,gadgetx@electronics.com
+107.0,Widget A,Tools,25$,100,2021-05-20,Yes,sales@widgets.com
+108.0,Doohickey,Gadgets,$75.00,30,08/10/2021,TRUE,support@doohickey.com
