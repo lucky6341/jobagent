@@ -837,7 +837,19 @@ class DataCleaner:
             self.df = result_df
             
             # Generate preview of changes
-            preview = result_df.head(5).fillna('').to_dict('records')
+            preview_df = result_df.head(5).fillna('')
+            # Convert numpy types to Python native types for JSON serialization
+            preview = []
+            for _, row in preview_df.iterrows():
+                record = {}
+                for col, val in row.items():
+                    if hasattr(val, 'item'):  # numpy types
+                        record[col] = val.item()
+                    elif pd.isna(val):
+                        record[col] = ''
+                    else:
+                        record[col] = str(val) if not isinstance(val, (int, float, str, bool)) else val
+                preview.append(record)
             
             return {
                 'success': True,

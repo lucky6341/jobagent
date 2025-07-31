@@ -1,0 +1,9 @@
+Name,Age,Email,Phone,Salary,Department,Start_Date,Active,Stock,Price
+John Doe,25,john.doe@email.com,+1-555-0101,$65000,Engineering,2023-01-15,Yes,100,$29.99
+Jane Smith,,jane@@email.com,555.0202,70000,Marketing,01/20/2023,Active,75,25.50 USD
+Bob Johnson,thirty-five,bob.johnson@company,555-0303,text_salary,Sales,2023/03/10,1,,€22.30
+Alice Brown,29,alice.brown.com,+1 555 0404,$58000,HR,15-04-2023,True,50,$19.99
+Charlie Wilson,22,charlie@email,5550505,,Engineering,2023-05-20,Yes,125,invalid_price
+Diana Lee,28,diana.lee@company.com,(555)0606,$72000,Marketing,2023-06-01,False,0,$35.00
+Eva Garcia,31,eva@@company.com,555-0707,$63000,Sales,07/15/2023,Active,200,45.99 USD
+Frank Miller,45,frank.miller@email.com,555 0808,$89000,Engineering,2023-08-30,True,,£30.25
