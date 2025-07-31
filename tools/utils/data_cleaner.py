@@ -837,7 +837,7 @@ class DataCleaner:
             self.df = result_df
             
             # Generate preview of changes
-            preview = result_df.head(5).to_dict('records')
+            preview = result_df.head(5).fillna('').to_dict('records')
             
             return {
                 'success': True,
