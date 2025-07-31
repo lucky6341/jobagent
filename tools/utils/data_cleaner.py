@@ -637,3 +637,123 @@ class DataCleaner:
         ])
         
         return cleaned_df, '\n'.join(code_lines), cleaning_summary
+    
+    def apply_individual_fix(self, fix_action: str, parameters: Dict[str, Any]) -> Dict[str, Any]:
+        """Apply a single data quality fix"""
+        if self.df is None:
+            return {'success': False, 'message': 'No data loaded'}
+        
+        try:
+            result_df = self.df.copy()
+            affected_rows = 0
+            message = ""
+            
+            if fix_action.startswith('fix_email_format'):
+                # Fix email formatting issues
+                col_name = parameters.get('column', 'email')
+                if col_name in result_df.columns:
+                    # Fix double @ symbols
+                    mask1 = result_df[col_name].str.contains('@@', na=False)
+                    result_df.loc[mask1, col_name] = result_df.loc[mask1, col_name].str.replace('@@', '@')
+                    
+                    # Fix missing .com domains
+                    mask2 = result_df[col_name].str.match(r'^[^@]+@[^.]+$', na=False)
+                    result_df.loc[mask2, col_name] = result_df.loc[mask2, col_name] + '.com'
+                    
+                    affected_rows = (mask1 | mask2).sum()
+                    message = f"Fixed {affected_rows} email addresses"
+                    
+            elif fix_action.startswith('standardize_currency'):
+                # Standardize currency formats
+                col_name = parameters.get('column', 'amount')
+                if col_name in result_df.columns:
+                    original_count = result_df[col_name].notna().sum()
+                    # Remove currency symbols and convert to numeric
+                    result_df[col_name] = (result_df[col_name]
+                                         .astype(str)
+                                         .str.replace(r'[\$,USD€£]', '', regex=True)
+                                         .str.strip())
+                    result_df[col_name] = pd.to_numeric(result_df[col_name], errors='coerce')
+                    
+                    new_count = result_df[col_name].notna().sum()
+                    affected_rows = original_count
+                    message = f"Standardized {affected_rows} currency values, {original_count - new_count} failed conversions"
+                    
+            elif fix_action.startswith('fix_age_format'):
+                # Fix non-numeric age values
+                col_name = parameters.get('column', 'age')
+                if col_name in result_df.columns:
+                    # Handle text ages like "Thirty-five" -> 35
+                    age_mappings = {
+                        'thirty-five': 35, 'thirty five': 35,
+                        'twenty-one': 21, 'twenty one': 21,
+                        # Add more mappings as needed
+                    }
+                    
+                    for text_age, numeric_age in age_mappings.items():
+                        mask = result_df[col_name].str.lower() == text_age
+                        result_df.loc[mask, col_name] = numeric_age
+                        affected_rows += mask.sum()
+                    
+                    # Convert to numeric
+                    result_df[col_name] = pd.to_numeric(result_df[col_name], errors='coerce')
+                    message = f"Fixed {affected_rows} non-numeric age values"
+                    
+            elif fix_action.startswith('standardize_date'):
+                # Standardize date formats
+                col_name = parameters.get('column', 'date')
+                if col_name in result_df.columns:
+                    original_count = result_df[col_name].notna().sum()
+                    result_df[col_name] = pd.to_datetime(result_df[col_name], 
+                                                        infer_datetime_format=True, 
+                                                        errors='coerce')
+                    # Format to standard YYYY-MM-DD
+                    result_df[col_name] = result_df[col_name].dt.strftime('%Y-%m-%d')
+                    
+                    new_count = result_df[col_name].notna().sum()
+                    affected_rows = original_count
+                    message = f"Standardized {affected_rows} dates, {original_count - new_count} failed conversions"
+                    
+            elif fix_action.startswith('trim_whitespace'):
+                # Remove extra whitespace
+                col_name = parameters.get('column')
+                if col_name and col_name in result_df.columns:
+                    original_series = result_df[col_name].copy()
+                    result_df[col_name] = (result_df[col_name]
+                                         .astype(str)
+                                         .str.strip()
+                                         .str.replace(r'\s+', ' ', regex=True))
+                    
+                    # Count changed values
+                    affected_rows = (original_series.astype(str) != result_df[col_name]).sum()
+                    message = f"Trimmed whitespace in {affected_rows} values"
+                    
+            elif fix_action.startswith('fix_casing'):
+                # Fix inconsistent casing
+                col_name = parameters.get('column')
+                if col_name and col_name in result_df.columns:
+                    original_series = result_df[col_name].copy()
+                    # Apply title case for names/places
+                    result_df[col_name] = result_df[col_name].astype(str).str.title()
+                    
+                    affected_rows = (original_series.astype(str) != result_df[col_name]).sum()
+                    message = f"Fixed casing in {affected_rows} values"
+                    
+            else:
+                return {'success': False, 'message': f'Unknown fix action: {fix_action}'}
+            
+            # Update internal dataframe
+            self.df = result_df
+            
+            # Generate preview of changes
+            preview = result_df.head(5).to_dict('records')
+            
+            return {
+                'success': True,
+                'message': message,
+                'affected_rows': affected_rows,
+                'preview': preview
+            }
+            
+        except Exception as e:
+            return {'success': False, 'message': f'Fix failed: {str(e)}'}

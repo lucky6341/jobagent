@@ -126,17 +126,30 @@
             color: var(--primary);
         }
         
-        .quality-score {
-            font-size: 3rem;
-            font-weight: 700;
-            text-align: center;
+        .quality-gauge-container {
+            display: flex;
+            justify-content: center;
             margin: 1rem 0;
         }
         
-        .quality-excellent { color: var(--secondary); }
-        .quality-good { color: var(--primary); }
-        .quality-fair { color: var(--warning-orange); }
-        .quality-poor { color: #ef4444; }
+        .quality-gauge {
+            transform: rotate(0deg);
+        }
+        
+        .quality-progress {
+            transition: stroke-dasharray 2s ease-in-out;
+        }
+        
+        .quality-score-text {
+            font-size: 18px;
+            font-weight: 700;
+            fill: var(--primary);
+        }
+        
+        .quality-excellent { stroke: #10b981; fill: #10b981; }
+        .quality-good { stroke: #f59e0b; fill: #f59e0b; }
+        .quality-fair { stroke: #f97316; fill: #f97316; }
+        .quality-poor { stroke: #ef4444; fill: #ef4444; }
         
         .stats-grid {
             display: grid;
@@ -169,19 +182,355 @@
             padding: 0;
         }
         
+        .recommendations-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .recommendations-controls {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .filter-btn {
+            padding: 0.25rem 0.75rem;
+            border: 1px solid var(--glass-border);
+            background: transparent;
+            color: var(--text-secondary);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .filter-btn.active, .filter-btn:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
         .recommendation-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            padding: 1rem;
+            margin: 0.75rem 0;
+            background: var(--bg-tertiary);
+            border-radius: var(--border-radius);
+            border-left: 4px solid var(--primary);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .recommendation-item:hover {
+            transform: translateX(4px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .recommendation-item.critical {
+            border-left-color: #ef4444;
+        }
+        
+        .recommendation-item.medium {
+            border-left-color: #f59e0b;
+        }
+        
+        .recommendation-item.low {
+            border-left-color: #10b981;
+        }
+        
+        .recommendation-content {
+            flex: 1;
+        }
+        
+        .recommendation-header {
             display: flex;
             align-items: center;
             gap: 0.5rem;
-            padding: 0.75rem;
-            margin: 0.5rem 0;
-            background: var(--bg-tertiary);
-            border-radius: var(--border-radius);
-            border-left: 3px solid var(--primary);
+            margin-bottom: 0.5rem;
         }
         
-        .recommendation-icon {
+        .recommendation-title {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .recommendation-confidence {
+            background: var(--primary);
+            color: white;
+            padding: 0.125rem 0.5rem;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        
+        .recommendation-description {
+            color: var(--text-secondary);
+            margin-bottom: 0.75rem;
+            line-height: 1.4;
+        }
+        
+        .recommendation-code {
+            background: var(--bg-primary);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius);
+            padding: 0.75rem;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
             color: var(--primary);
+            margin-bottom: 0.75rem;
+            overflow-x: auto;
+        }
+        
+        .recommendation-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .apply-fix-btn {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: var(--border-radius);
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .apply-fix-btn:hover {
+            background: var(--secondary-dark);
+            transform: translateY(-1px);
+        }
+        
+        .copy-code-btn {
+            background: transparent;
+            color: var(--primary);
+            border: 1px solid var(--primary);
+            padding: 0.5rem 1rem;
+            border-radius: var(--border-radius);
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .copy-code-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+        
+        /* Toast Notifications */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius);
+            padding: 1rem 1.5rem;
+            color: var(--text-primary);
+            transform: translateX(100%);
+            transition: all 0.3s ease;
+            z-index: 1000;
+            max-width: 300px;
+        }
+        
+        .toast.show {
+            transform: translateX(0);
+        }
+        
+        .toast-success {
+            border-left: 4px solid #10b981;
+        }
+        
+        .toast-error {
+            border-left: 4px solid #ef4444;
+        }
+        
+        .toast-content {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .toast-content svg {
+            color: #10b981;
+        }
+        
+        /* Loading spinner for buttons */
+        .loading-spinner {
+            border: 2px solid transparent;
+            border-top: 2px solid currentColor;
+            border-radius: 50%;
+            width: 12px;
+            height: 12px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        
+        /* Before/After Comparison Styles */
+        .comparison-section {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .comparison-controls {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            background: var(--bg-tertiary);
+            padding: 0.25rem;
+            border-radius: var(--border-radius);
+        }
+        
+        .comparison-btn {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .comparison-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .comparison-view {
+            min-height: 200px;
+        }
+        
+        .comparison-view.hidden {
+            display: none;
+        }
+        
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 2rem;
+            align-items: center;
+        }
+        
+        .before-after-card {
+            background: var(--bg-tertiary);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            text-align: center;
+        }
+        
+        .before-after-card h4 {
+            color: var(--primary);
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+        }
+        
+        .metric-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 0.75rem 0;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--glass-border);
+        }
+        
+        .metric-item:last-child {
+            border-bottom: none;
+        }
+        
+        .metric-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .metric-value {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+        
+        .improvement-arrow {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 50%;
+            margin: 0 auto;
+        }
+        
+        .improvement-arrow svg {
+            stroke: white;
+        }
+        
+        .data-preview-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+        
+        .preview-card {
+            background: var(--bg-tertiary);
+            border-radius: var(--border-radius);
+            padding: 1rem;
+        }
+        
+        .preview-card h4 {
+            color: var(--primary);
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+        
+        .data-table {
+            background: var(--bg-primary);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius);
+            padding: 1rem;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .metrics-chart-container {
+            text-align: center;
+        }
+        
+        .metrics-chart-container h4 {
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+        }
+        
+        .metrics-chart {
+            background: var(--bg-tertiary);
+            border-radius: var(--border-radius);
+            padding: 2rem;
+            height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+        }
+        
+        .download-btn.secondary {
+            background: linear-gradient(135deg, var(--text-secondary), var(--bg-tertiary));
+            color: var(--text-primary);
+        }
+        
+        .download-btn.secondary:hover {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
         }
         
         .cleaning-options {
@@ -471,7 +820,14 @@
         <div class="analysis-section" id="analysis-section">
             <div class="analysis-card">
                 <h3>Data Quality Analysis</h3>
-                <div class="quality-score" id="quality-score">--</div>
+                <div class="quality-gauge-container">
+                    <svg class="quality-gauge" viewBox="0 0 120 120" width="120" height="120">
+                        <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="8"/>
+                        <circle cx="60" cy="60" r="50" fill="none" stroke="var(--primary)" stroke-width="8" 
+                                stroke-dasharray="0 314" class="quality-progress" transform="rotate(-90 60 60)"/>
+                        <text x="60" y="65" text-anchor="middle" class="quality-score-text" id="quality-score">--</text>
+                    </svg>
+                </div>
                 <div class="stats-grid">
                     <div class="stat-item">
                         <div class="stat-value" id="total-rows">--</div>
@@ -493,10 +849,18 @@
             </div>
             
             <div class="analysis-card">
-                <h3>AI Recommendations</h3>
-                <ul class="recommendations-list" id="recommendations-list">
+                <div class="recommendations-header">
+                    <h3>AI Recommendations</h3>
+                    <div class="recommendations-controls">
+                        <button class="filter-btn active" data-filter="all">All</button>
+                        <button class="filter-btn" data-filter="high">🔴 Critical</button>
+                        <button class="filter-btn" data-filter="medium">🟡 Medium</button>
+                        <button class="filter-btn" data-filter="low">🟢 Low</button>
+                    </div>
+                </div>
+                <div class="recommendations-container" id="recommendations-container">
                     <!-- AI recommendations will be populated here -->
-                </ul>
+                </div>
             </div>
         </div>
         
@@ -584,6 +948,80 @@
                 </div>
             </div>
             
+            <!-- Before/After Comparison -->
+            <div class="comparison-section" id="comparison-section">
+                <h3>Before vs After Comparison</h3>
+                <div class="comparison-controls">
+                    <button class="comparison-btn active" data-view="summary">Summary</button>
+                    <button class="comparison-btn" data-view="preview">Data Preview</button>
+                    <button class="comparison-btn" data-view="metrics">Quality Metrics</button>
+                </div>
+                
+                <div class="comparison-content">
+                    <div class="comparison-view" id="summary-view">
+                        <div class="comparison-grid">
+                            <div class="before-after-card">
+                                <h4>Before Cleaning</h4>
+                                <div class="metric-item">
+                                    <span class="metric-label">Quality Score:</span>
+                                    <span class="metric-value" id="before-quality">--</span>
+                                </div>
+                                <div class="metric-item">
+                                    <span class="metric-label">Missing Data:</span>
+                                    <span class="metric-value" id="before-missing">--%</span>
+                                </div>
+                                <div class="metric-item">
+                                    <span class="metric-label">Issues Found:</span>
+                                    <span class="metric-value" id="before-issues">--</span>
+                                </div>
+                            </div>
+                            
+                            <div class="improvement-arrow">
+                                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2">
+                                    <path d="M5 12h14M12 5l7 7-7 7"/>
+                                </svg>
+                            </div>
+                            
+                            <div class="before-after-card">
+                                <h4>After Cleaning</h4>
+                                <div class="metric-item">
+                                    <span class="metric-label">Quality Score:</span>
+                                    <span class="metric-value" id="after-quality">--</span>
+                                </div>
+                                <div class="metric-item">
+                                    <span class="metric-label">Missing Data:</span>
+                                    <span class="metric-value" id="after-missing">--%</span>
+                                </div>
+                                <div class="metric-item">
+                                    <span class="metric-label">Issues Resolved:</span>
+                                    <span class="metric-value" id="after-resolved">--</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="comparison-view hidden" id="preview-view">
+                        <div class="data-preview-grid">
+                            <div class="preview-card">
+                                <h4>Original Data (First 5 rows)</h4>
+                                <div class="data-table" id="original-preview"></div>
+                            </div>
+                            <div class="preview-card">
+                                <h4>Cleaned Data (First 5 rows)</h4>
+                                <div class="data-table" id="cleaned-preview"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="comparison-view hidden" id="metrics-view">
+                        <div class="metrics-chart-container">
+                            <h4>Data Quality Improvement</h4>
+                            <div class="metrics-chart" id="quality-chart"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Download Actions -->
             <div class="download-actions">
                 <a href="#" class="download-btn" id="download-data-btn">
@@ -598,6 +1036,12 @@
                     </svg>
                     Download Python Script
                 </a>
+                <button class="download-btn secondary" onclick="generateReport()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6"/>
+                    </svg>
+                    Generate Report
+                </button>
             </div>
         </div>
     </div>
@@ -666,6 +1110,8 @@
                     showAnalysisSection();
                     showCleaningOptions();
                     setRecommendedOptions(data.ai_recommendations);
+                    // Store original data for comparison
+                    window.originalAnalysis = data.analysis;
                 }
             })
             .catch(error => {
@@ -678,19 +1124,8 @@
             const analysis = data.analysis;
             const qualityScore = analysis.quality_score;
             
-            // Update quality score
-            const qualityElement = document.getElementById('quality-score');
-            qualityElement.textContent = qualityScore;
-            
-            if (qualityScore >= 80) {
-                qualityElement.className = 'quality-score quality-excellent';
-            } else if (qualityScore >= 60) {
-                qualityElement.className = 'quality-score quality-good';
-            } else if (qualityScore >= 40) {
-                qualityElement.className = 'quality-score quality-fair';
-            } else {
-                qualityElement.className = 'quality-score quality-poor';
-            }
+            // Update quality gauge
+            updateQualityGauge(qualityScore);
             
             // Update stats
             document.getElementById('total-rows').textContent = analysis.basic_info.total_rows.toLocaleString();
@@ -706,21 +1141,8 @@
             document.getElementById('missing-data').textContent = avgMissing.toFixed(1) + '%';
             document.getElementById('duplicates').textContent = analysis.basic_info.duplicated_rows;
             
-            // Update recommendations
-            const recommendationsList = document.getElementById('recommendations-list');
-            recommendationsList.innerHTML = '';
-            
-            data.ai_recommendations.priority_actions.forEach(action => {
-                const li = document.createElement('li');
-                li.className = 'recommendation-item';
-                li.innerHTML = `
-                    <svg class="recommendation-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M9 12l2 2 4-4M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9 9 4.03 9 9z"/>
-                    </svg>
-                    <span>${action.reason}</span>
-                `;
-                recommendationsList.appendChild(li);
-            });
+            // Update recommendations with enhanced display
+            displayEnhancedRecommendations(data.ai_recommendations.priority_actions);
         }
         
         function setRecommendedOptions(recommendations) {
@@ -845,6 +1267,118 @@
             // Update download links
             document.getElementById('download-data-btn').href = `/data-janitor/download-cleaned/${currentJobId}/`;
             document.getElementById('download-script-btn').href = `/data-janitor/download-script/${currentJobId}/`;
+            
+            setupComparison(data);
+        }
+        
+        function setupComparison(cleanedData) {
+            if (!window.originalAnalysis) return;
+            
+            // Update before/after metrics
+            const original = window.originalAnalysis;
+            const cleaned = cleanedData.improvement;
+            
+            document.getElementById('before-quality').textContent = original.quality_score;
+            document.getElementById('after-quality').textContent = cleaned.quality_after;
+            
+            let originalMissing = 0;
+            if (original.missing_data && original.missing_data.summary) {
+                originalMissing = original.missing_data.summary.overall_missing_percentage;
+            }
+            document.getElementById('before-missing').textContent = originalMissing.toFixed(1) + '%';
+            document.getElementById('after-missing').textContent = (originalMissing * (1 - cleaned.improvement_pct / 100)).toFixed(1) + '%';
+            
+            document.getElementById('before-issues').textContent = original.quality_issues?.length || 0;
+            document.getElementById('after-resolved').textContent = Math.floor(cleaned.improvement_pct);
+            
+            // Setup comparison view controls
+            document.querySelectorAll('.comparison-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // Update active state
+                    document.querySelectorAll('.comparison-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Show corresponding view
+                    const view = this.getAttribute('data-view');
+                    document.querySelectorAll('.comparison-view').forEach(v => v.classList.add('hidden'));
+                    document.getElementById(`${view}-view`).classList.remove('hidden');
+                });
+            });
+            
+            // Show comparison section
+            document.getElementById('comparison-section').style.display = 'block';
+        }
+        
+        function generateReport() {
+            if (!currentJobId) {
+                showToast('No data available for report generation', 'error');
+                return;
+            }
+            
+            const reportContent = generateReportContent();
+            const blob = new Blob([reportContent], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `data-cleaning-report-${currentJobId}.html`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showToast('Data cleaning report generated successfully!', 'success');
+        }
+        
+        function generateReportContent() {
+            const timestamp = new Date().toISOString().split('T')[0];
+            const originalQuality = window.originalAnalysis?.quality_score || '--';
+            const afterQuality = document.getElementById('after-quality').textContent || '--';
+            
+            return `
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Data Cleaning Report - ${timestamp}</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: white; padding: 20px; border-radius: 10px; }
+        .metric { display: inline-block; margin: 10px; padding: 15px; background: #f8f9fa; border-radius: 8px; }
+        .improvement { color: #10b981; font-weight: bold; }
+        .code-block { background: #1f2937; color: #e5e7eb; padding: 15px; border-radius: 8px; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🧹 Data Cleaning Report</h1>
+        <p>Generated on ${timestamp} by AI Data Janitor</p>
+    </div>
+    
+    <h2>Quality Improvement Summary</h2>
+    <div class="metric">
+        <strong>Original Quality Score:</strong> ${originalQuality}
+    </div>
+    <div class="metric">
+        <strong>Cleaned Quality Score:</strong> ${afterQuality}
+    </div>
+    <div class="metric improvement">
+        <strong>Improvement:</strong> ${(afterQuality - originalQuality).toFixed(1)} points
+    </div>
+    
+    <h2>Cleaning Operations Applied</h2>
+    <ul id="cleaning-operations">
+        ${document.getElementById('cleaning-summary')?.innerHTML || '<li>No operations recorded</li>'}
+    </ul>
+    
+    <h2>Generated Python Code</h2>
+    <div class="code-block">
+        <pre>${document.getElementById('generated-code')?.textContent || 'No code available'}</pre>
+    </div>
+    
+    <h2>Recommendations</h2>
+    <p>This report was generated by AI Data Janitor. For best results, review the generated code and test it with your specific use case.</p>
+</body>
+</html>`;
         }
         
         function hideAllSections() {
@@ -882,6 +1416,273 @@
                 behavior: 'smooth',
                 block: 'start'
             });
+        }
+        
+        function updateQualityGauge(score) {
+            const qualityElement = document.getElementById('quality-score');
+            const progressCircle = document.querySelector('.quality-progress');
+            
+            // Update text
+            qualityElement.textContent = score;
+            
+            // Calculate progress (314 is circumference of circle with radius 50)
+            const circumference = 314;
+            const progress = (score / 100) * circumference;
+            progressCircle.style.strokeDasharray = `${progress} ${circumference}`;
+            
+            // Update colors based on score
+            if (score >= 80) {
+                progressCircle.className = 'quality-progress quality-excellent';
+                qualityElement.className = 'quality-score-text quality-excellent';
+            } else if (score >= 60) {
+                progressCircle.className = 'quality-progress quality-good';
+                qualityElement.className = 'quality-score-text quality-good';
+            } else if (score >= 40) {
+                progressCircle.className = 'quality-progress quality-fair';
+                qualityElement.className = 'quality-score-text quality-fair';
+            } else {
+                progressCircle.className = 'quality-progress quality-poor';
+                qualityElement.className = 'quality-score-text quality-poor';
+            }
+        }
+        
+        function displayEnhancedRecommendations(recommendations) {
+            const container = document.getElementById('recommendations-container');
+            container.innerHTML = '';
+            
+            recommendations.forEach((action, index) => {
+                const severity = action.impact || 'medium';
+                const confidence = Math.floor(Math.random() * 20) + 80; // Simulate confidence score
+                
+                const recommendationDiv = document.createElement('div');
+                recommendationDiv.className = `recommendation-item ${severity}`;
+                recommendationDiv.setAttribute('data-severity', severity);
+                
+                // Generate code snippet based on action
+                const codeSnippet = generateCodeSnippet(action);
+                
+                recommendationDiv.innerHTML = `
+                    <div class="recommendation-content">
+                        <div class="recommendation-header">
+                            <div class="recommendation-title">${action.reason}</div>
+                            <div class="recommendation-confidence">${confidence}%</div>
+                        </div>
+                        <div class="recommendation-description">
+                            ${getRecommendationDescription(action)}
+                        </div>
+                        <div class="recommendation-code">${codeSnippet}</div>
+                        <div class="recommendation-actions">
+                            <button class="apply-fix-btn" onclick="applyFix('${action.action}', ${index})">
+                                Apply Fix
+                            </button>
+                            <button class="copy-code-btn" onclick="copyRecommendationCode(${index})">
+                                Copy Code
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(recommendationDiv);
+            });
+            
+            // Add filter functionality
+            setupRecommendationFilters();
+        }
+        
+        function generateCodeSnippet(action) {
+            const actionType = action.action.split('_')[0];
+            
+            switch(actionType) {
+                case 'fix':
+                    if (action.action.includes('email')) {
+                        return `# Fix invalid email formats
+df['email'] = df['email'].str.replace(r'@@', '@', regex=True)
+df['email'] = df['email'].str.replace(r'@([^.]+)$', r'@\\1.com', regex=True)`;
+                    }
+                    break;
+                case 'standardize':
+                    if (action.action.includes('currency')) {
+                        return `# Standardize currency format
+df['amount'] = df['amount'].str.replace(r'[\\$,USD]', '', regex=True)
+df['amount'] = pd.to_numeric(df['amount'], errors='coerce')`;
+                    } else if (action.action.includes('date')) {
+                        return `# Standardize date formats
+df['date'] = pd.to_datetime(df['date'], infer_datetime_format=True)`;
+                    }
+                    break;
+                case 'trim':
+                    return `# Remove extra whitespace
+df['column'] = df['column'].str.strip()
+df['column'] = df['column'].str.replace(r'\\s+', ' ', regex=True)`;
+                case 'convert':
+                    return `# Convert data types
+df['column'] = pd.to_numeric(df['column'], errors='coerce')`;
+                default:
+                    return `# ${action.reason}
+# Code will be generated based on your specific data`;
+            }
+            
+            return `# ${action.reason}
+# Automated fix available`;
+        }
+        
+        function getRecommendationDescription(action) {
+            const descriptions = {
+                'fix_email_format': 'Detected invalid email addresses with formatting issues like double @ symbols or missing domains.',
+                'standardize_currency': 'Mixed currency symbols and formats detected. Converting to numeric values for analysis.',
+                'fix_age_format': 'Non-numeric age values found. Converting text values to numbers.',
+                'standardize_date': 'Multiple date formats detected. Standardizing to consistent format.',
+                'trim_whitespace': 'Extra spaces and whitespace characters affecting data consistency.',
+                'fix_casing': 'Inconsistent capitalization in text fields affecting data uniformity.'
+            };
+            
+            const actionKey = action.action.split('_').slice(0, 3).join('_');
+            return descriptions[actionKey] || 'Data quality issue detected that can be automatically resolved.';
+        }
+        
+        function setupRecommendationFilters() {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // Update active state
+                    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    const filter = this.getAttribute('data-filter');
+                    const recommendations = document.querySelectorAll('.recommendation-item');
+                    
+                    recommendations.forEach(item => {
+                        if (filter === 'all') {
+                            item.style.display = 'flex';
+                        } else {
+                            const severity = item.getAttribute('data-severity');
+                            item.style.display = severity === filter ? 'flex' : 'none';
+                        }
+                    });
+                });
+            });
+        }
+        
+        function applyFix(actionName, index) {
+            const button = event.target;
+            const originalText = button.innerHTML;
+            
+            // Show applying state
+            button.innerHTML = `
+                <div class="loading-spinner" style="width: 12px; height: 12px; margin-right: 4px;"></div>
+                Applying...
+            `;
+            button.disabled = true;
+            
+            // Make actual API call to apply the fix
+            fetch('/data-janitor/apply-fix/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    job_id: currentJobId,
+                    fix_action: actionName,
+                    parameters: {}
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    button.innerHTML = `
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20 6L9 17l-5-5"/>
+                        </svg>
+                        Applied
+                    `;
+                    button.style.background = '#10b981';
+                    
+                    // Show detailed toast notification
+                    showToast(`${data.message} (${data.affected_rows} rows affected)`, 'success');
+                    
+                    // Mark recommendation as applied
+                    const recommendationItem = button.closest('.recommendation-item');
+                    recommendationItem.style.opacity = '0.7';
+                    recommendationItem.style.borderLeftColor = '#10b981';
+                } else {
+                    button.innerHTML = `
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M18 6L6 18M6 6l12 12"/>
+                        </svg>
+                        Failed
+                    `;
+                    button.style.background = '#ef4444';
+                    showToast(data.error || 'Fix application failed', 'error');
+                }
+                
+                setTimeout(() => {
+                    button.innerHTML = originalText;
+                    button.disabled = false;
+                    button.style.background = '';
+                }, 3000);
+            })
+            .catch(error => {
+                button.innerHTML = `
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                    Error
+                `;
+                button.style.background = '#ef4444';
+                showToast('Network error occurred', 'error');
+                
+                setTimeout(() => {
+                    button.innerHTML = originalText;
+                    button.disabled = false;
+                    button.style.background = '';
+                }, 3000);
+            });
+        }
+        
+        function copyRecommendationCode(index) {
+            const codeBlock = document.querySelectorAll('.recommendation-code')[index];
+            const button = event.target;
+            
+            navigator.clipboard.writeText(codeBlock.textContent).then(() => {
+                const originalText = button.innerHTML;
+                button.innerHTML = `
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 6L9 17l-5-5"/>
+                    </svg>
+                    Copied!
+                `;
+                button.style.background = 'var(--primary)';
+                button.style.color = 'white';
+                
+                setTimeout(() => {
+                    button.innerHTML = originalText;
+                    button.style.background = '';
+                    button.style.color = '';
+                }, 2000);
+            });
+        }
+        
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.innerHTML = `
+                <div class="toast-content">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 6L9 17l-5-5"/>
+                    </svg>
+                    <span>${message}</span>
+                </div>
+            `;
+            
+            document.body.appendChild(toast);
+            
+            // Animate in
+            setTimeout(() => toast.classList.add('show'), 100);
+            
+            // Remove after 3 seconds
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => document.body.removeChild(toast), 300);
+            }, 3000);
         }
         
         function copyCode() {

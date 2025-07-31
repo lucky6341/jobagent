@@ -154,6 +154,44 @@ def clean_data(request):
     except Exception as e:
         return JsonResponse({'error': f'Cleaning failed: {str(e)}'}, status=500)
 
+@csrf_exempt
+@require_http_methods(["POST"])
+def apply_individual_fix(request):
+    """Apply a single data quality fix"""
+    try:
+        data = json.loads(request.body)
+        job_id = data.get('job_id')
+        fix_action = data.get('fix_action')
+        fix_parameters = data.get('parameters', {})
+        
+        # Get job
+        try:
+            job = DataCleaningJob.objects.get(job_id=job_id)
+        except DataCleaningJob.DoesNotExist:
+            return JsonResponse({'error': 'Job not found'}, status=404)
+        
+        # Load original data
+        cleaner = DataCleaner(file_path=default_storage.path(job.original_file.name))
+        if not cleaner.load_data():
+            return JsonResponse({'error': 'Failed to load original data'}, status=400)
+        
+        # Apply specific fix
+        result = cleaner.apply_individual_fix(fix_action, fix_parameters)
+        
+        if result['success']:
+            # Optionally save the fixed data as a new version
+            return JsonResponse({
+                'success': True,
+                'message': result['message'],
+                'affected_rows': result.get('affected_rows', 0),
+                'preview': result.get('preview', [])
+            })
+        else:
+            return JsonResponse({'error': result['message']}, status=400)
+            
+    except Exception as e:
+        return JsonResponse({'error': f'Fix application failed: {str(e)}'}, status=500)
+
 @require_http_methods(["GET", "HEAD"])
 def download_cleaned_data(request, job_id):
     """Download cleaned data file"""
