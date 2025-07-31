@@ -119,9 +119,14 @@ def clean_data(request):
         cleaned_filename = f'cleaned_{job_id}.csv'
         cleaned_path = f'uploads/cleaned/{cleaned_filename}'
         
+        # Ensure directory exists
+        os.makedirs(os.path.dirname(default_storage.path(cleaned_path)), exist_ok=True)
+        
         # Convert DataFrame to CSV and save
         csv_buffer = cleaned_df.to_csv(index=False)
         cleaned_file_path = default_storage.save(cleaned_path, ContentFile(csv_buffer.encode('utf-8')))
+        
+
         
         # Update job
         job.cleaned_file = cleaned_file_path
@@ -149,21 +154,34 @@ def clean_data(request):
     except Exception as e:
         return JsonResponse({'error': f'Cleaning failed: {str(e)}'}, status=500)
 
-@require_http_methods(["GET"])
+@require_http_methods(["GET", "HEAD"])
 def download_cleaned_data(request, job_id):
     """Download cleaned data file"""
     try:
         job = DataCleaningJob.objects.get(job_id=job_id)
         
         if not job.cleaned_file:
-            return JsonResponse({'error': 'Cleaned file not available'}, status=404)
+            return JsonResponse({'error': 'Cleaned file not available. Please run data cleaning first.'}, status=404)
         
-        file_path = default_storage.path(job.cleaned_file.name)
-        
-        with open(file_path, 'rb') as f:
-            response = HttpResponse(f.read(), content_type='text/csv')
-            response['Content-Disposition'] = f'attachment; filename="cleaned_data_{job_id}.csv"'
-            return response
+        # Check if file exists
+        try:
+            file_path = default_storage.path(job.cleaned_file.name)
+            
+            if not os.path.exists(file_path):
+                # Try alternative path construction for media files
+                alt_path = os.path.join('media', job.cleaned_file.name)
+                
+                if os.path.exists(alt_path):
+                    file_path = alt_path
+                else:
+                    return JsonResponse({'error': 'Cleaned file not found'}, status=404)
+                
+            with open(file_path, 'rb') as f:
+                response = HttpResponse(f.read(), content_type='text/csv')
+                response['Content-Disposition'] = f'attachment; filename="cleaned_data_{job_id}.csv"'
+                return response
+        except Exception as e:
+            return JsonResponse({'error': f'Error accessing file: {str(e)}'}, status=500)
             
     except DataCleaningJob.DoesNotExist:
         return JsonResponse({'error': 'Job not found'}, status=404)
