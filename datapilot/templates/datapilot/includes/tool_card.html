@@ -1,0 +1,29 @@
+<div class="card h-100 tool-card">
+    <div class="card-body d-flex flex-column">
+        <div class="tool-icon mb-3">
+            <i class="{{ icon }} fa-2x text-primary"></i>
+        </div>
+        <h5 class="card-title">{{ tool_name }}</h5>
+        <p class="card-text text-muted flex-grow-1">{{ description }}</p>
+        
+        {% if stats %}
+        <div class="tool-stats mb-3">
+            <small class="text-muted">
+                {% if stats.usage_count %}
+                <i class="fas fa-chart-line me-1"></i>
+                {{ stats.usage_count }} uses
+                {% endif %}
+                {% if stats.avg_processing_time %}
+                <i class="fas fa-clock ms-2 me-1"></i>
+                {{ stats.avg_processing_time|format_processing_time }}
+                {% endif %}
+            </small>
+        </div>
+        {% endif %}
+        
+        <a href="{% url 'datapilot:'|add:tool_slug|add:'_home' %}" class="btn btn-primary">
+            <i class="fas fa-arrow-right me-1"></i>
+            Try {{ tool_name }}
+        </a>
+    </div>
+</div>

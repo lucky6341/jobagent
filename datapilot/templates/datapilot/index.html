@@ -1,0 +1,157 @@
+{% extends 'datapilot/base.html' %}
+{% load static %}
+{% load datapilot_tags %}
+
+{% block title %}DataPilot - AI Data Science Toolkit | Techyvia{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'datapilot/css/index.css' %}">
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section bg-primary text-white py-5">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <h1 class="display-4 fw-bold mb-4">
+                    AI-Powered <span class="text-warning">Data Science</span> Toolkit
+                </h1>
+                <p class="lead mb-4">
+                    Transform your data workflow with intelligent tools for cleaning, feature engineering, 
+                    ML debugging, SQL translation, and business metrics design.
+                </p>
+                <div class="d-flex gap-3 flex-wrap">
+                    <a href="#tools" class="btn btn-warning btn-lg">
+                        <i class="fas fa-rocket me-2"></i>
+                        Explore Tools
+                    </a>
+                    <a href="#features" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Learn More
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="hero-visual">
+                    <div class="floating-card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <div class="d-flex gap-1">
+                                <span class="dot bg-danger"></span>
+                                <span class="dot bg-warning"></span>
+                                <span class="dot bg-success"></span>
+                            </div>
+                            <small class="text-muted">Data Analysis</small>
+                        </div>
+                        <div class="card-body">
+                            <div class="code-line">import pandas as pd</div>
+                            <div class="code-line">df = pd.read_csv('data.csv')</div>
+                            <div class="code-line text-success"># AI-generated cleaning</div>
+                            <div class="code-line">df.dropna(inplace=True)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Tools Section -->
+<section id="tools" class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="display-5 fw-bold">AI-Powered Tools</h2>
+            <p class="lead text-muted">
+                Professional-grade tools designed to accelerate your data science workflow
+            </p>
+        </div>
+        
+        <div class="row g-4">
+            {% for tool in tools_list %}
+            <div class="col-lg-4 col-md-6">
+                {% tool_card tool.name tool.slug tool.description tool.icon %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section id="features" class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="display-5 fw-bold">Why Choose DataPilot?</h2>
+            <p class="lead text-muted">Built by data scientists, for data scientists</p>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="text-center">
+                    <div class="feature-icon bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3">
+                        <i class="fas fa-bolt fa-2x"></i>
+                    </div>
+                    <h4>Lightning Fast</h4>
+                    <p class="text-muted">Get instant AI-powered suggestions and code generation</p>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="text-center">
+                    <div class="feature-icon bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3">
+                        <i class="fas fa-shield-alt fa-2x"></i>
+                    </div>
+                    <h4>Enterprise Ready</h4>
+                    <p class="text-muted">Professional-grade tools designed for production use</p>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="text-center">
+                    <div class="feature-icon bg-info text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3">
+                        <i class="fas fa-users fa-2x"></i>
+                    </div>
+                    <h4>Easy Integration</h4>
+                    <p class="text-muted">Seamlessly integrates with your existing data workflow</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Recent Jobs Section (if user is authenticated) -->
+{% if user.is_authenticated and recent_jobs %}
+<section class="py-5">
+    <div class="container">
+        <h3 class="mb-4">Recent Jobs</h3>
+        <div class="row g-3">
+            {% for job in recent_jobs %}
+            <div class="col-lg-4 col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="card-title">{{ job.get_tool_type_display }}</h6>
+                            <span class="badge bg-{{ job.status|default:'secondary' }}">{{ job.status|title }}</span>
+                        </div>
+                        <p class="card-text text-muted small">
+                            Job ID: {{ job.job_id }}<br>
+                            Created: {{ job.created_at|date:"M d, Y H:i" }}
+                        </p>
+                        {% if job.get_quality_score %}
+                        <div class="mb-2">
+                            {% quality_gauge job.get_quality_score 'small' %}
+                        </div>
+                        {% endif %}
+                        <a href="{{ job.get_absolute_url }}" class="btn btn-sm btn-outline-primary">
+                            View Details
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'datapilot/js/index.js' %}"></script>
+{% endblock %}

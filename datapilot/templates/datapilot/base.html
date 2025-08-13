@@ -1,0 +1,158 @@
+{% load static %}
+{% load datapilot_tags %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ page_title|default:"DataPilot - AI Data Science Toolkit" }}{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}{{ meta_description|default:"Professional AI-powered data science tools for data cleaning, feature engineering, ML debugging, and more." }}{% endblock %}">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="{% static 'shared/favicon.ico' %}">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- DataPilot Core Styles -->
+    <link rel="stylesheet" href="{% static 'datapilot/css/base.css' %}">
+    <link rel="stylesheet" href="{% static 'datapilot/css/components.css' %}">
+    
+    {% block extra_css %}{% endblock %}
+    
+    <!-- Structured Data -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "DataPilot",
+        "description": "AI-powered data science toolkit",
+        "url": "{{ request.build_absolute_uri }}",
+        "applicationCategory": "DataAnalysisApplication",
+        "operatingSystem": "Web Browser"
+    }
+    </script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+        <div class="container">
+            <a class="navbar-brand" href="{% url 'datapilot:index' %}">
+                <i class="fas fa-brain me-2"></i>
+                DataPilot
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    {% for tool in tools_list %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'datapilot:'|add:tool.slug|add:'_home' %}">
+                            <i class="{{ tool.icon }} me-1"></i>
+                            {{ tool.name }}
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+                
+                <ul class="navbar-nav">
+                    {% if user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'datapilot:dashboard' %}">
+                            <i class="fas fa-tachometer-alt me-1"></i>
+                            Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user me-1"></i>
+                            {{ user.username }}
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{% url 'datapilot:dashboard' %}">Dashboard</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{% url 'admin:logout' %}">Logout</a></li>
+                        </ul>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'admin:login' %}">
+                            <i class="fas fa-sign-in-alt me-1"></i>
+                            Login
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <main class="main-content">
+        {% block breadcrumb %}
+        {% if show_breadcrumb %}
+        <nav aria-label="breadcrumb" class="bg-light py-2">
+            <div class="container">
+                <ol class="breadcrumb mb-0">
+                    {% datapilot_breadcrumb current_page parent_page as breadcrumbs %}
+                    {% for crumb in breadcrumbs %}
+                    <li class="breadcrumb-item{% if not crumb.url %} active{% endif %}">
+                        {% if crumb.url %}
+                        <a href="{{ crumb.url }}">{{ crumb.name }}</a>
+                        {% else %}
+                        {{ crumb.name }}
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ol>
+            </div>
+        </nav>
+        {% endif %}
+        {% endblock %}
+        
+        {% block content %}{% endblock %}
+    </main>
+    
+    <!-- Footer -->
+    <footer class="footer bg-dark text-light py-4 mt-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5>DataPilot</h5>
+                    <p class="text-muted">AI-powered data science toolkit by Techyvia</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <a href="/" class="text-light me-3">Back to Techyvia</a>
+                    <a href="{% url 'datapilot:index' %}" class="text-light">DataPilot Home</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- DataPilot Core Scripts -->
+    <script src="{% static 'datapilot/js/base.js' %}"></script>
+    
+    {% block extra_js %}{% endblock %}
+    
+    <!-- Analytics -->
+    {% if not debug %}
+    <script>
+        // Add analytics tracking here
+        console.log('DataPilot page loaded:', '{{ request.resolver_match.url_name }}');
+    </script>
+    {% endif %}
+</body>
+</html>
