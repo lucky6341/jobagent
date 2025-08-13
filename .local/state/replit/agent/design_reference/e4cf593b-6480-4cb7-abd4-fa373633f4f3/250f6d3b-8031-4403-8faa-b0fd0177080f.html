@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Data Tools - Professional Data Science Toolkit</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                fontFamily: {
+                    'inter': ['Inter', 'system-ui', 'sans-serif'],
+                },
+                colors: {
+                    primary: {
+                        50: '#eff6ff',
+                        500: '#2563eb',
+                        600: '#1d4ed8',
+                        700: '#1e40af',
+                    },
+                    slate: {
+                        50: '#f8fafc',
+                        100: '#f1f5f9',
+                        200: '#e2e8f0',
+                        500: '#64748b',
+                        700: '#334155',
+                        800: '#1e293b',
+                        900: '#0f172a',
+                    }
+                }
+            }
+        }
+    };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-slate-50 font-inter">
+    <!-- @COMPONENT: NavigationBar [user authentication, tool navigation] -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo and Brand -->
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-primary-500 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-brain text-white text-sm"></i>
+                    </div>
+                    <span class="text-xl font-semibold text-slate-900">AI Data Tools</span>
+                </div>
+
+                <!-- Desktop Navigation -->
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#tools" class="text-slate-700 hover:text-primary-500 font-medium transition-colors">Tools</a>
+                    <a href="#pricing" class="text-slate-700 hover:text-primary-500 font-medium transition-colors">Pricing</a>
+                    <a href="#docs" class="text-slate-700 hover:text-primary-500 font-medium transition-colors">Docs</a>
+                </div>
+
+                <!-- User Actions -->
+                <div class="flex items-center space-x-4">
+                    <div class="hidden sm:flex items-center space-x-2 text-sm text-slate-600">
+                        <span data-bind="user.usageCount">3</span>/<span data-bind="user.dailyLimit">5</span> uses today
+                    </div>
+                    <button class="bg-primary-500 text-white px-4 py-2 rounded-lg font-medium hover:bg-primary-600 transition-colors">
+                        <span data-bind="user.isAuthenticated ? 'Dashboard' : 'Sign In'">Sign In</span>
+                    </button>
+                    <button class="md:hidden text-slate-600">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+    <!-- @END_COMPONENT: NavigationBar -->
+
+    <div class="flex min-h-screen bg-slate-50">
+        <!-- @COMPONENT: Sidebar [tool navigation, user status] -->
+        <aside class="hidden lg:flex lg:flex-col lg:w-64 bg-white border-r border-slate-200">
+            <div class="flex-1 flex flex-col pt-6 pb-4 overflow-y-auto">
+                <div class="px-6 mb-6">
+                    <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Data Tools</h3>
+                </div>
+                
+                <nav class="flex-1 px-3 space-y-1">
+                    <a href="#data-janitor" class="bg-primary-50 text-primary-700 group flex items-center px-3 py-2 text-sm font-medium rounded-lg">
+                        <i class="fas fa-broom text-primary-500 mr-3"></i>
+                        AI Data Janitor
+                        <span class="ml-auto bg-primary-100 text-primary-700 text-xs px-2 py-1 rounded-full">Priority</span>
+                    </a>
+                    
+                    <a href="#feature-suggester" class="text-slate-700 hover:bg-slate-50 group flex items-center px-3 py-2 text-sm font-medium rounded-lg">
+                        <i class="fas fa-lightbulb text-slate-400 mr-3"></i>
+                        Feature Suggester
+                    </a>
+                    
+                    <a href="#ml-debugger" class="text-slate-700 hover:bg-slate-50 group flex items-center px-3 py-2 text-sm font-medium rounded-lg">
+                        <i class="fas fa-bug text-slate-400 mr-3"></i>
+                        ML Debugger
+                    </a>
+                    
+                    <a href="#sql-translator" class="text-slate-700 hover:bg-slate-50 group flex items-center px-3 py-2 text-sm font-medium rounded-lg">
+                        <i class="fas fa-database text-slate-400 mr-3"></i>
+                        SQL Translator
+                    </a>
+                    
+                    <a href="#metrics-designer" class="text-slate-700 hover:bg-slate-50 group flex items-center px-3 py-2 text-sm font-medium rounded-lg">
+                        <i class="fas fa-chart-line text-slate-400 mr-3"></i>
+                        Metrics Designer
+                    </a>
+                </nav>
+
+                <div class="px-6 mt-6 pt-6 border-t border-slate-200">
+                    <div class="bg-slate-100 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium text-slate-700">Free Plan</span>
+                            <button class="text-xs text-primary-600 hover:text-primary-700 font-medium">Upgrade</button>
+                        </div>
+                        <div class="w-full bg-slate-200 rounded-full h-2 mb-2">
+                            <div class="bg-primary-500 h-2 rounded-full" style="width: 60%"></div>
+                        </div>
+                        <p class="text-xs text-slate-600">3 of 5 daily uses</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+        <!-- @END_COMPONENT: Sidebar -->
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-auto">
+            <!-- @COMPONENT: ToolInterface [AI Data Janitor] -->
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <!-- Tool Header -->
+                <div class="mb-8">
+                    <div class="flex items-center space-x-3 mb-4">
+                        <div class="w-12 h-12 bg-primary-100 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-broom text-primary-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-3xl font-bold text-slate-900">AI Data Janitor</h1>
+                            <p class="text-slate-600">Upload messy data and get it professionally cleaned with AI-powered suggestions</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4 text-sm text-slate-600">
+                        <span class="flex items-center">
+                            <i class="fas fa-clock mr-1"></i>
+                            Usually takes 30-60 seconds
+                        </span>
+                        <span class="flex items-center">
+                            <i class="fas fa-file-alt mr-1"></i>
+                            Supports CSV, Excel, JSON
+                        </span>
+                        <span class="flex items-center">
+                            <i class="fas fa-download mr-1"></i>
+                            Get cleaned data + Python code
+                        </span>
+                    </div>
+                </div>
+
+                <!-- File Upload Section -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                    <div class="bg-white rounded-xl border border-slate-200 p-6">
+                        <h3 class="text-lg font-semibold text-slate-900 mb-4">Upload Your Data</h3>
+                        
+                        <div class="border-2 border-dashed border-slate-300 rounded-lg p-8 text-center hover:border-primary-400 hover:bg-primary-50 transition-colors cursor-pointer" data-implementation="Implement drag-drop file upload">
+                            <div class="mb-4">
+                                <i class="fas fa-cloud-upload-alt text-4xl text-slate-400"></i>
+                            </div>
+                            <h4 class="text-lg font-medium text-slate-700 mb-2">Drag & drop your file here</h4>
+                            <p class="text-slate-500 mb-4">or click to browse files</p>
+                            <button class="bg-primary-500 text-white px-6 py-2 rounded-lg font-medium hover:bg-primary-600 transition-colors">
+                                Choose File
+                            </button>
+                            <p class="text-xs text-slate-400 mt-2">Max file size: 10MB</p>
+                        </div>
+
+                        <!-- File Information -->
+                        <div class="mt-4 p-4 bg-slate-50 rounded-lg" style="display: none;" data-mock="true">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-3">
+                                    <i class="fas fa-file-csv text-green-500"></i>
+                                    <div>
+                                        <p class="font-medium text-slate-700" data-bind="file.name">customer_data.csv</p>
+                                        <p class="text-sm text-slate-500" data-bind="file.size">2.3 MB • 15,847 rows • 12 columns</p>
+                                    </div>
+                                </div>
+                                <button class="text-slate-400 hover:text-slate-600">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="mt-3 w-full bg-slate-200 rounded-full h-2">
+                                <div class="bg-green-500 h-2 rounded-full transition-all duration-300" style="width: 100%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Analysis Summary -->
+                    <div class="bg-white rounded-xl border border-slate-200 p-6">
+                        <h3 class="text-lg font-semibold text-slate-900 mb-4">Data Quality Analysis</h3>
+                        
+                        <div class="space-y-4" data-mock="true">
+                            <div class="flex items-center justify-between p-3 bg-red-50 rounded-lg">
+                                <div class="flex items-center space-x-3">
+                                    <i class="fas fa-exclamation-triangle text-red-500"></i>
+                                    <span class="font-medium text-red-800">Missing Values</span>
+                                </div>
+                                <span class="text-red-600 font-semibold">1,247 (8.2%)</span>
+                            </div>
+                            
+                            <div class="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
+                                <div class="flex items-center space-x-3">
+                                    <i class="fas fa-copy text-orange-500"></i>
+                                    <span class="font-medium text-orange-800">Duplicates</span>
+                                </div>
+                                <span class="text-orange-600 font-semibold">312 (2.0%)</span>
+                            </div>
+                            
+                            <div class="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
+                                <div class="flex items-center space-x-3">
+                                    <i class="fas fa-exclamation-circle text-yellow-500"></i>
+                                    <span class="font-medium text-yellow-800">Outliers</span>
+                                </div>
+                                <span class="text-yellow-600 font-semibold">89 (0.6%)</span>
+                            </div>
+                            
+                            <div class="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
+                                <div class="flex items-center space-x-3">
+                                    <i class="fas fa-hashtag text-blue-500"></i>
+                                    <span class="font-medium text-blue-800">Data Type Issues</span>
+                                </div>
+                                <span class="text-blue-600 font-semibold">3 columns</span>
+                            </div>
+                        </div>
+
+                        <button class="w-full mt-6 bg-primary-500 text-white py-3 px-4 rounded-lg font-medium hover:bg-primary-600 transition-colors" data-event="click:startCleaning">
+                            <i class="fas fa-magic mr-2"></i>
+                            Start AI Cleaning
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Data Preview and Cleaning Options -->
+                <div class="bg-white rounded-xl border border-slate-200 mb-8">
+                    <div class="border-b border-slate-200 p-6">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-lg font-semibold text-slate-900">Data Preview & Cleaning Options</h3>
+                            <div class="flex items-center space-x-2">
+                                <button class="px-3 py-1 text-sm bg-slate-100 text-slate-700 rounded-md hover:bg-slate-200 transition-colors">
+                                    Before
+                                </button>
+                                <button class="px-3 py-1 text-sm bg-primary-500 text-white rounded-md hover:bg-primary-600 transition-colors">
+                                    After
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-6">
+                        <!-- Cleaning Options Panel -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                            <div class="p-4 border border-slate-200 rounded-lg">
+                                <label class="flex items-center space-x-3">
+                                    <input type="checkbox" class="w-4 h-4 text-primary-600 border-slate-300 rounded focus:ring-primary-500" checked data-mock="true">
+                                    <div>
+                                        <span class="font-medium text-slate-700">Remove Duplicates</span>
+                                        <p class="text-sm text-slate-500">Keep first occurrence</p>
+                                    </div>
+                                </label>
+                            </div>
+                            
+                            <div class="p-4 border border-slate-200 rounded-lg">
+                                <label class="flex items-center space-x-3">
+                                    <input type="checkbox" class="w-4 h-4 text-primary-600 border-slate-300 rounded focus:ring-primary-500" checked data-mock="true">
+                                    <div>
+                                        <span class="font-medium text-slate-700">Fill Missing Values</span>
+                                        <p class="text-sm text-slate-500">Smart imputation</p>
+                                    </div>
+                                </label>
+                            </div>
+                            
+                            <div class="p-4 border border-slate-200 rounded-lg">
+                                <label class="flex items-center space-x-3">
+                                    <input type="checkbox" class="w-4 h-4 text-primary-600 border-slate-300 rounded focus:ring-primary-500" data-mock="true">
+                                    <div>
+                                        <span class="font-medium text-slate-700">Remove Outliers</span>
+                                        <p class="text-sm text-slate-500">Statistical method</p>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Data Table Preview -->
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-slate-200" data-mock="true">
+                                <thead class="bg-slate-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Customer ID</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Name</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Email</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Age</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Purchase Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-slate-200">
+                                    <tr>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">C001</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">John Smith</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">john@email.com</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">28</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">$1,234.56</td>
+                                    </tr>
+                                    <tr class="bg-red-50">
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">C002</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-red-600">
+                                            <span class="bg-red-100 px-2 py-1 rounded text-xs">Missing</span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">jane@email.com</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">34</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">$2,156.78</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">C003</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">Bob Johnson</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">bob@email.com</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">42</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">$567.89</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="mt-4 text-sm text-slate-600 text-center">
+                            Showing 3 of 15,847 rows • Issues highlighted in red
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results Section -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Cleaning Results -->
+                    <div class="bg-white rounded-xl border border-slate-200">
+                        <div class="border-b border-slate-200 p-6">
+                            <h3 class="text-lg font-semibold text-slate-900">Cleaning Results</h3>
+                        </div>
+                        <div class="p-6">
+                            <div class="space-y-4" data-mock="true">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-slate-600">Original Rows</span>
+                                    <span class="font-semibold text-slate-900">15,847</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-slate-600">Cleaned Rows</span>
+                                    <span class="font-semibold text-green-600">15,535</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-slate-600">Data Quality Score</span>
+                                    <div class="flex items-center space-x-2">
+                                        <div class="w-20 bg-slate-200 rounded-full h-2">
+                                            <div class="bg-green-500 h-2 rounded-full" style="width: 94%"></div>
+                                        </div>
+                                        <span class="font-semibold text-green-600">94%</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-6 space-y-3">
+                                <button class="w-full bg-primary-500 text-white py-3 px-4 rounded-lg font-medium hover:bg-primary-600 transition-colors flex items-center justify-center">
+                                    <i class="fas fa-download mr-2"></i>
+                                    Download Cleaned Data
+                                </button>
+                                <button class="w-full bg-slate-100 text-slate-700 py-3 px-4 rounded-lg font-medium hover:bg-slate-200 transition-colors flex items-center justify-center">
+                                    <i class="fas fa-code mr-2"></i>
+                                    View Python Code
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Generated Code Preview -->
+                    <div class="bg-white rounded-xl border border-slate-200">
+                        <div class="border-b border-slate-200 p-6">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-lg font-semibold text-slate-900">Generated Python Code</h3>
+                                <button class="text-slate-500 hover:text-slate-700 transition-colors" data-implementation="Copy to clipboard functionality">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <div class="bg-slate-900 rounded-lg p-4 text-sm font-mono overflow-x-auto" data-mock="true">
+                                <pre class="text-green-400"><code># AI-Generated Data Cleaning Script
+import pandas as pd
+import numpy as np
+
+# Load the data
+df = pd.read_csv('customer_data.csv')
+
+# Remove duplicates
+df = df.drop_duplicates()
+
+# Handle missing values
+df['name'].fillna('Unknown', inplace=True)
+df['age'].fillna(df['age'].median(), inplace=True)
+
+# Fix data types
+df['purchase_amount'] = pd.to_numeric(
+    df['purchase_amount'].str.replace('$', '').str.replace(',', ''),
+    errors='coerce'
+)
+
+# Save cleaned data
+df.to_csv('cleaned_customer_data.csv', index=False)
+
+print(f"Cleaning complete: {len(df)} rows processed")
+print(f"Data quality score: 94%")</code></pre>
+                            </div>
+                            <p class="text-sm text-slate-500 mt-3">
+                                This code replicates all cleaning operations performed by the AI. 
+                                Customize as needed for your specific requirements.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Other Tools Quick Access -->
+                <div class="mt-12">
+                    <h2 class="text-2xl font-bold text-slate-900 mb-6">Explore Other Tools</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <!-- @MAP: tools.map(tool => ( -->
+                        <div class="bg-white rounded-xl border border-slate-200 p-6 hover:shadow-lg transition-shadow cursor-pointer" data-mock="true">
+                            <div class="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center mb-4">
+                                <i class="fas fa-lightbulb text-emerald-600 text-xl"></i>
+                            </div>
+                            <h3 class="font-semibold text-slate-900 mb-2">Feature Suggester</h3>
+                            <p class="text-sm text-slate-600 mb-4">Get AI-powered feature engineering recommendations for your ML models</p>
+                            <span class="text-xs text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">New Features</span>
+                        </div>
+
+                        <div class="bg-white rounded-xl border border-slate-200 p-6 hover:shadow-lg transition-shadow cursor-pointer" data-mock="true">
+                            <div class="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center mb-4">
+                                <i class="fas fa-bug text-orange-600 text-xl"></i>
+                            </div>
+                            <h3 class="font-semibold text-slate-900 mb-2">ML Debugger</h3>
+                            <p class="text-sm text-slate-600 mb-4">Diagnose model performance issues with AI-powered analysis</p>
+                            <span class="text-xs text-slate-600 bg-slate-100 px-2 py-1 rounded-full">Diagnostics</span>
+                        </div>
+
+                        <div class="bg-white rounded-xl border border-slate-200 p-6 hover:shadow-lg transition-shadow cursor-pointer" data-mock="true">
+                            <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mb-4">
+                                <i class="fas fa-database text-blue-600 text-xl"></i>
+                            </div>
+                            <h3 class="font-semibold text-slate-900 mb-2">SQL Translator</h3>
+                            <p class="text-sm text-slate-600 mb-4">Convert SQL queries between different database dialects</p>
+                            <span class="text-xs text-blue-600 bg-blue-50 px-2 py-1 rounded-full">Multi-dialect</span>
+                        </div>
+
+                        <div class="bg-white rounded-xl border border-slate-200 p-6 hover:shadow-lg transition-shadow cursor-pointer" data-mock="true">
+                            <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center mb-4">
+                                <i class="fas fa-chart-line text-purple-600 text-xl"></i>
+                            </div>
+                            <h3 class="font-semibold text-slate-900 mb-2">Metrics Designer</h3>
+                            <p class="text-sm text-slate-600 mb-4">Transform business goals into measurable KPIs with implementation code</p>
+                            <span class="text-xs text-purple-600 bg-purple-50 px-2 py-1 rounded-full">Business Intelligence</span>
+                        </div>
+                        <!-- @END_MAP )) -->
+                    </div>
+                </div>
+            </div>
+            <!-- @END_COMPONENT: ToolInterface -->
+        </main>
+    </div>
+
+    <!-- @COMPONENT: LoadingModal [AI processing feedback] -->
+    <div id="loadingModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" style="display: none;" data-mock="true">
+        <div class="bg-white rounded-xl p-8 max-w-md w-full mx-4">
+            <div class="text-center">
+                <div class="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-brain text-primary-600 text-2xl animate-pulse"></i>
+                </div>
+                <h3 class="text-lg font-semibold text-slate-900 mb-2">AI is analyzing your data...</h3>
+                <p class="text-slate-600 mb-6">This usually takes 30-60 seconds</p>
+                
+                <div class="w-full bg-slate-200 rounded-full h-2 mb-4">
+                    <div class="bg-primary-500 h-2 rounded-full transition-all duration-300" style="width: 45%"></div>
+                </div>
+                
+                <div class="text-sm text-slate-500">
+                    <div data-bind="processing.currentStep">Detecting data quality issues...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: LoadingModal -->
+
+    <!-- @COMPONENT: CodeModal [detailed code display] -->
+    <div id="codeModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" style="display: none;" data-mock="true">
+        <div class="bg-white rounded-xl w-full max-w-4xl max-h-[90vh] overflow-hidden">
+            <div class="border-b border-slate-200 p-6">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xl font-semibold text-slate-900">Complete Data Cleaning Code</h3>
+                    <div class="flex items-center space-x-3">
+                        <button class="text-primary-600 hover:text-primary-700 font-medium">
+                            <i class="fas fa-copy mr-1"></i>
+                            Copy All
+                        </button>
+                        <button class="text-slate-400 hover:text-slate-600">
+                            <i class="fas fa-times text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="p-6 overflow-y-auto max-h-96">
+                <div class="bg-slate-900 rounded-lg p-4 text-sm font-mono">
+                    <pre class="text-green-400"><code># Complete AI-Generated Data Cleaning Pipeline
+import pandas as pd
+import numpy as np
+from sklearn.preprocessing import StandardScaler
+import warnings
+warnings.filterwarnings('ignore')
+
+def clean_customer_data(input_file, output_file):
+    """
+    AI-generated data cleaning pipeline
+    Automatically handles common data quality issues
+    """
+    print("Loading data...")
+    df = pd.read_csv(input_file)
+    print(f"Initial shape: {df.shape}")
+    
+    # 1. Remove exact duplicates
+    print("Removing duplicates...")
+    initial_rows = len(df)
+    df = df.drop_duplicates()
+    print(f"Removed {initial_rows - len(df)} duplicate rows")
+    
+    # 2. Handle missing values intelligently
+    print("Handling missing values...")
+    for col in df.columns:
+        if df[col].dtype in ['object', 'string']:
+            # Fill text columns with 'Unknown'
+            df[col].fillna('Unknown', inplace=True)
+        elif df[col].dtype in ['int64', 'float64']:
+            # Fill numeric columns with median
+            df[col].fillna(df[col].median(), inplace=True)
+    
+    # 3. Fix data type issues
+    print("Fixing data types...")
+    # Convert currency strings to numeric
+    for col in df.select_dtypes(include=['object']).columns:
+        if df[col].str.contains(r'[\$,]', na=False).any():
+            df[col] = pd.to_numeric(
+                df[col].str.replace('$', '').str.replace(',', ''),
+                errors='coerce'
+            )
+    
+    # 4. Remove statistical outliers (optional)
+    numeric_cols = df.select_dtypes(include=[np.number]).columns
+    for col in numeric_cols:
+        Q1 = df[col].quantile(0.25)
+        Q3 = df[col].quantile(0.75)
+        IQR = Q3 - Q1
+        lower_bound = Q1 - 1.5 * IQR
+        upper_bound = Q3 + 1.5 * IQR
+        outliers = len(df[(df[col] < lower_bound) | (df[col] > upper_bound)])
+        print(f"Found {outliers} outliers in {col}")
+    
+    # 5. Standardize text data
+    text_cols = df.select_dtypes(include=['object']).columns
+    for col in text_cols:
+        if col not in ['email']:  # Don't standardize emails
+            df[col] = df[col].str.title().str.strip()
+    
+    # Save cleaned data
+    df.to_csv(output_file, index=False)
+    print(f"Cleaned data saved: {df.shape}")
+    
+    # Generate data quality report
+    quality_score = calculate_quality_score(df)
+    print(f"Data quality score: {quality_score:.1f}%")
+    
+    return df
+
+def calculate_quality_score(df):
+    """Calculate overall data quality score"""
+    total_cells = df.shape[0] * df.shape[1]
+    missing_cells = df.isnull().sum().sum()
+    quality_score = ((total_cells - missing_cells) / total_cells) * 100
+    return quality_score
+
+# Usage
+if __name__ == "__main__":
+    cleaned_df = clean_customer_data('customer_data.csv', 'cleaned_customer_data.csv')
+    print("Data cleaning complete!")</code></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: CodeModal -->
+
+    <script>
+        // TODO: Implement file upload functionality
+        // TODO: Implement AI processing workflow
+        // TODO: Implement code generation and download features
+        // TODO: Add form validation and error handling
+        // TODO: Implement user authentication and usage tracking
+        
+        (function() {
+            // Basic UI interactions without business logic
+            const loadingModal = document.getElementById('loadingModal');
+            const codeModal = document.getElementById('codeModal');
+            
+            // Mock loading animation for demonstration
+            document.addEventListener('click', function(e) {
+                if (e.target.matches('[data-event*="startCleaning"]')) {
+                    e.preventDefault();
+                    if (loadingModal) {
+                        loadingModal.style.display = 'flex';
+                        // Hide after 3 seconds for demo
+                        setTimeout(() => {
+                            loadingModal.style.display = 'none';
+                        }, 3000);
+                    }
+                }
+                
+                // Show code modal
+                if (e.target.closest('button') && e.target.closest('button').textContent.includes('View Python Code')) {
+                    e.preventDefault();
+                    if (codeModal) {
+                        codeModal.style.display = 'flex';
+                    }
+                }
+                
+                // Close modals
+                if (e.target.matches('.fa-times') || e.target.closest('button')?.querySelector('.fa-times')) {
+                    e.preventDefault();
+                    if (loadingModal) loadingModal.style.display = 'none';
+                    if (codeModal) codeModal.style.display = 'none';
+                }
+            });
+            
+            // File upload visual feedback (demo only)
+            const uploadArea = document.querySelector('[data-implementation*="drag-drop"]');
+            if (uploadArea) {
+                uploadArea.addEventListener('click', function() {
+                    // Show file selected state for demo
+                    const fileInfo = uploadArea.parentElement.querySelector('[style*="display: none"]');
+                    if (fileInfo) {
+                        fileInfo.style.display = 'block';
+                    }
+                });
+            }
+        })();
+    </script>
+</body>
+</html>
